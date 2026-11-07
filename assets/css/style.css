@@ -34,50 +34,91 @@ body {
   line-height: 1.7;         /* 줄 간격을 넓혀 본문을 읽기 편하게 */
 }
 
-/* ---------- 3. 머리말(header) ---------- */
-header {
+/* ---------- 3. 머리말(header) ----------
+   10주차: 큰 소개 상자였던 머리말을 '로고 + 메뉴' 한 줄 막대로 바꾸고
+   화면 위에 붙여(sticky) 두어, 어디까지 내려가도 지금 위치와 메뉴가 보이게 한다. */
+.site-header {
+  position: sticky;         /* 스크롤해도 화면 맨 위에 붙어 있음 */
+  top: 0;
+  z-index: 10;              /* 본문 위에 그려짐 */
+  display: flex;
+  flex-wrap: wrap;          /* 메뉴가 한 줄에 다 안 들어가면 로고 아래로 내려감 */
+  align-items: center;
+  gap: 10px 20px;
   width: 100%;              /* 화면 너비를 그대로 따라감 */
   max-width: 900px;         /* 단, 넓은 화면에서도 900px을 넘지는 않음 */
-  margin: 0 auto 32px;
-  padding: 40px 28px;
+  margin: 0 auto 28px;
+  padding: 12px 20px;
   background-color: var(--main);   /* 대표 색 배경으로 맨 위를 확실히 구분 */
   color: #ffffff;
   border-radius: 0 0 16px 16px;
-  text-align: center;
+  box-shadow: 0 4px 14px rgba(31, 36, 48, 0.15);
 }
 
-header h1 {
-  margin: 0 0 8px;
-  font-size: 40px;          /* 서비스 이름이 가장 큰 글자 */
+.logo {
+  margin: 0;
+  font-size: 26px;          /* 서비스 이름이 머리말에서 가장 큰 글자 */
   letter-spacing: -1px;
+  line-height: 1.3;
 }
 
-header p {
-  margin: 0 0 24px;
-  font-size: 17px;
-  color: #e6eeff;           /* 흰색보다 살짝 연하게 해서 제목과 구분 */
-}
-
-/* ---------- 4. 메뉴(nav) ---------- */
-nav {
-  display: flex;
-  flex-wrap: wrap;          /* 화면이 좁으면 줄바꿈 */
-  justify-content: center;
-  gap: 10px;
-}
-
-nav a {
-  padding: 9px 18px;
-  border: 2px solid #ffffff;    /* 테두리로 버튼처럼 보이게 */
-  border-radius: 999px;
+.logo a {
   color: #ffffff;
-  font-size: 15px;
-  text-decoration: none;        /* 밑줄 제거 */
+  text-decoration: none;
 }
 
-nav a:hover {
-  background-color: #ffffff;    /* 마우스를 올리면 색이 뒤집힘 */
+/* 좁은 화면에서만 보이는 '메뉴 열기' 버튼 (넓은 화면에서는 숨김) */
+.menu-toggle {
+  display: none;
+}
+
+/* ---------- 4. 주요 메뉴(nav > ul > li) ---------- */
+.main-nav {
+  margin-left: auto;        /* 로고 오른쪽 끝으로 */
+}
+
+.main-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;         /* 목록 점은 없애고, HTML의 목록 의미는 그대로 */
+}
+
+.main-nav a {
+  display: block;
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: #e6eeff;           /* 기본 메뉴: 흰색보다 살짝 연하게 */
+  font-size: 15px;
+  text-decoration: none;    /* 밑줄 제거 */
+}
+
+.main-nav a:hover {         /* 마우스를 올렸을 때: 옅은 배경만 (현재 위치와 구분) */
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.main-nav a:focus-visible,
+.menu-toggle:focus-visible {
+  outline: 3px solid #ffd54f;   /* 키보드로 이동할 때 노란 테두리 */
+  outline-offset: 2px;
+}
+
+/* 현재 위치: 흰 배경 + 진한 글자 + 굵게 + 아래 선 — 색 하나에만 기대지 않고 여러 단서로 구분 */
+.main-nav a.is-current {
+  background-color: #ffffff;
   color: var(--main-dark);
+  font-weight: bold;
+  box-shadow: inset 0 -3px 0 #ffd54f;
+}
+
+/* 메뉴로 이동했을 때 영역 제목이 위에 붙은 머리말에 가려지지 않게 */
+main section[id] {
+  scroll-margin-top: calc(var(--header-height, 72px) + 16px);
 }
 
 /* ---------- 5. 본문 영역(main, section) ---------- */
@@ -114,6 +155,12 @@ section p {
   margin: 0 0 12px;
   color: var(--text-soft);      /* 본문은 제목보다 연한 색 */
   font-size: 16px;
+}
+
+#about .lead {              /* 10주차: 머리말에 있던 한 줄 소개를 소개 영역 맨 위로 옮김 */
+  color: var(--main-dark);
+  font-size: 17px;
+  font-weight: bold;
 }
 
 /* ---------- 6. 소개 영역의 이미지 ---------- */
@@ -612,15 +659,74 @@ section p {
   font-weight: bold;
 }
 
-#listFilter {
-  width: 100%;
-  max-width: 360px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+/* 10주차: 목표 필터 버튼 — 선택된 버튼은 채운 색 + 체크 표시 (aria-pressed와 같은 상태) */
+#planList .filter-label {
+  margin: 14px 0 6px;
+  color: var(--text);
+  font-weight: bold;
+}
+
+.plan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-button {
+  padding: 8px 14px;
+  border: 2px solid var(--main);
+  border-radius: 999px;
   background-color: #ffffff;
-  font-size: 16px;
+  color: var(--main-dark);
+  font-size: 15px;
   font-family: inherit;
+  cursor: pointer;
+}
+
+.filter-button:hover {
+  background-color: #eef3ff;
+}
+
+.filter-button.is-active {
+  background-color: var(--main);
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.filter-button.is-active::before {
+  content: "✓ ";
+}
+
+.filter-count {             /* 버튼 안의 개수: 작은 동그라미 */
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: #e3ebfd;
+  color: var(--main-dark);
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.filter-button.is-active .filter-count {
+  background-color: #ffffff;
+}
+
+#listEmpty {                /* 결과 없음 안내 상자 */
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background-color: #fafbfe;
+}
+
+#listEmpty .empty-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: bold;
 }
 
 #planItems {
@@ -634,6 +740,7 @@ section p {
 #planItems:empty,
 #listEmpty[hidden],
 #listShowAll[hidden],
+#listSample[hidden],
 .plan-item-detail[hidden] {
   display: none;
 }
@@ -890,32 +997,56 @@ footer p {
     font-size: 15px;
   }
 
-  /* (2) 머리말 */
-  header {
+  /* (2) 머리말: 로고 + '메뉴 열기' 버튼 한 줄 */
+  .site-header {
     margin-bottom: 20px;
-    padding: 28px 18px;
+    padding: 10px 14px;
   }
 
-  header h1 {
-    font-size: 30px;
+  .logo {
+    font-size: 22px;
   }
 
-  header p {
-    margin-bottom: 18px;
+  /* (3) 10주차 모바일 메뉴: 버튼을 보이고, 메뉴는 버튼으로 열었을 때(is-open)만 한 열로 펼침 */
+  .menu-toggle {
+    display: inline-block;
+    margin-left: auto;        /* 로고 오른쪽 끝, 로고와 겹치지 않게 같은 줄에 */
+    padding: 8px 14px;
+    border: 2px solid #ffffff;
+    border-radius: 999px;
+    background-color: transparent;
+    color: #ffffff;
     font-size: 15px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
   }
 
-  /* (3) 내비게이션을 세로로 배치 */
-  nav {
-    flex-direction: column;   /* 가로로 늘어서던 메뉴를 세로로 쌓음 */
-    align-items: stretch;     /* 가로 폭을 꽉 채워 누르기 쉽게 */
-    gap: 8px;
+  .menu-toggle[aria-expanded="true"] {
+    background-color: #ffffff;
+    color: var(--main-dark);
   }
 
-  nav a {
+  .site-header .main-nav {
+    display: none;            /* 닫힌 상태: 메뉴 숨김 */
+    flex-basis: 100%;         /* 열리면 로고·버튼 아래 줄을 꽉 채움 */
+    margin-left: 0;
+  }
+
+  .site-header .main-nav.is-open {
     display: block;
-    padding: 12px 14px;
-    font-size: 15px;
+  }
+
+  .main-nav ul {
+    display: grid;            /* 메뉴를 한 열로 쌓음 */
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .main-nav a {
+    padding: 11px 14px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.12);
   }
 
   /* (4) 영역 상자의 여백과 글자 크기 조정 */
@@ -1026,8 +1157,9 @@ footer p {
     padding: 16px 12px;
   }
 
-  #listFilter {
-    max-width: none;
+  .filter-button {          /* 필터 버튼을 2칸씩 나눠 누르기 쉽게 */
+    flex: 1 1 calc(50% - 8px);
+    padding: 9px 8px;
   }
 
   .plan-item {
