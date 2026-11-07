@@ -738,6 +738,7 @@ section p {
 }
 
 #planItems:empty,
+#planItems[hidden],
 #listEmpty[hidden],
 #listShowAll[hidden],
 #listSample[hidden],
@@ -1039,6 +1040,7 @@ footer p {
 
   .main-nav ul {
     display: grid;            /* 메뉴를 한 열로 쌓음 */
+    justify-content: stretch; /* 메뉴 칸이 가로 폭을 꽉 채워 누르기 쉽게 */
     gap: 6px;
     padding-bottom: 4px;
   }

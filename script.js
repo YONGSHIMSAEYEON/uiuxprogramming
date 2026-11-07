@@ -1,4 +1,4 @@
-// 공부메이트 - 5·6·7·8·9주차 JavaScript
+// 공부메이트 - 5·6·7·8·9·10주차 JavaScript
 // 5주차 기능: "무료로 시작하기" 이메일 신청
 //   폼을 제출하면 입력값을 확인해서 상황에 맞는 안내 문구를 보여 주고,
 //   신청이 끝나면 버튼을 "신청 완료" 상태로 바꿔 중복 신청을 막는다.
@@ -13,6 +13,10 @@
 // 9주차 기능: 계획 만들기를 하나의 form으로 개선
 //   글자 수·조건 실시간 표시, 오류 문구 표시/해제, 선택에 따른 추가 입력(disabled),
 //   submit 한 곳에서 최종 검사 → 저장 중(버튼 잠금) → 완료 / 실패(입력 유지, 다시 시도).
+// 10주차 기능: 내비게이션 UI와 정보 탐색
+//   현재 위치 메뉴 표시(is-current · aria-current, 주소 #과 동기화),
+//   내 공부 계획 목표 필터 버튼(aria-pressed) + 표시 개수 + 두 종류의 빈 결과 안내,
+//   좁은 화면의 메뉴 열기/닫기(aria-expanded, 목적지 선택 시 닫힘).
 
 // 개발자 도구 Console에서 script.js 연결 여부를 확인하기 위한 문장
 console.log("JavaScript가 연결되었습니다.");
@@ -647,7 +651,7 @@ function savePlan(data) {
   showStep(4);
 
   newPlanId = plan.id;
-  listFilter.value = "all";       // 다른 목표로 찾던 중이어도 방금 저장한 계획이 보이도록
+  currentFilter = "all";          // 다른 목표로 골라 보던 중이어도 방금 저장한 계획이 보이도록
   renderList("'" + plan.subject + "' 계획을 목록에 추가했어요.");
   document.querySelector("#planRestart").focus();
 }
@@ -675,7 +679,7 @@ document.querySelector("#planRestart").addEventListener("click", resetPlan);
 
 document.querySelector("#planGoList").addEventListener("click", function () {
   document.querySelector("#planList").scrollIntoView({ behavior: "smooth", block: "start" });
-  listFilter.focus({ preventScroll: true });
+  focusCurrentFilter({ preventScroll: true });
 });
 
 // =====================================================================
@@ -685,12 +689,14 @@ document.querySelector("#planGoList").addEventListener("click", function () {
 // =====================================================================
 
 // ---------- 22. 목록에 쓰는 요소와 상태 ----------
-const listFilter = document.querySelector("#listFilter");
+const filterButtons = document.querySelectorAll(".filter-button");   // 10주차: 목표 필터 버튼
 const listMessage = document.querySelector("#listMessage");
 const planItems = document.querySelector("#planItems");
 const listEmpty = document.querySelector("#listEmpty");
+const listEmptyTitle = document.querySelector("#listEmptyTitle");
 const listEmptyText = document.querySelector("#listEmptyText");
 const listShowAll = document.querySelector("#listShowAll");
+const listSample = document.querySelector("#listSample");
 const listNewPlan = document.querySelector("#listNewPlan");
 const deleteConfirm = document.querySelector("#deleteConfirm");
 const deleteText = document.querySelector("#deleteText");
@@ -700,6 +706,7 @@ const storageKey = "studymate-plans";
 let savedPlans = loadPlans();     // Array: 저장한 계획 { id, subject, goal, examDate, timeText, reminderTime, savedDate }
 let deleteTargetId = null;        // 삭제 팝업에서 지울 계획의 id
 let newPlanId = null;             // 방금 저장해서 초록으로 강조할 계획의 id
+let currentFilter = "all";        // 10주차: 지금 고른 목표 필터 (all / exam / assignment / review)
 
 // 새로고침해도 목록이 남도록 브라우저 저장소(localStorage)에 보관
 // (저장소를 쓸 수 없는 브라우저에서는 빈 목록으로 시작)
@@ -791,51 +798,124 @@ function makePlanItem(plan) {
   return item;
 }
 
+// 10주차: 저장한 계획 배열에서 지금 고른 목표의 계획만 골라냄 (9주차 데이터 구조 그대로 사용)
+function getVisiblePlans() {
+  return savedPlans.filter(function (plan) {
+    if (currentFilter === "all") return true;
+    return plan.goal === currentFilter;
+  });
+}
+
+// 필터 버튼: 고른 버튼만 is-active + aria-pressed="true", 버튼마다 해당 계획 수 표시
+function updateFilterButtons() {
+  filterButtons.forEach(function (button) {
+    const filter = button.dataset.filter;
+    const isSelected = filter === currentFilter;
+    button.classList.toggle("is-active", isSelected);
+    button.setAttribute("aria-pressed", String(isSelected));
+
+    const count = filter === "all"
+      ? savedPlans.length
+      : savedPlans.filter(function (plan) { return plan.goal === filter; }).length;
+    button.querySelector(".filter-count").textContent = count;
+  });
+}
+
+function focusCurrentFilter(options) {
+  document.querySelector('.filter-button[data-filter="' + currentFilter + '"]').focus(options);
+}
+
 // 목록을 지금 상태(savedPlans + 고른 목표)에 맞게 다시 그림
+// 목록 · 필터 버튼 · 개수 문구 · 빈 상태를 모두 같은 visiblePlans 기준으로 갱신
 // notice: 저장·삭제 직후 함께 보여 줄 문구
 function renderList(notice) {
-  const goal = listFilter.value;
-  const shownPlans = savedPlans.filter(function (plan) {
-    return goal === "all" || plan.goal === goal;
-  });
+  const visiblePlans = getVisiblePlans();
 
-  planItems.innerHTML = "";
-  shownPlans.forEach(function (plan) {
+  planItems.replaceChildren();
+  visiblePlans.forEach(function (plan) {
     planItems.append(makePlanItem(plan));
   });
+  updateFilterButtons();
 
-  // 개수 문구: 전체 보기 / 목표로 찾기
-  let countText = goal === "all"
-    ? "저장한 계획 " + savedPlans.length + "개 (최대 " + maxPlans + "개)"
-    : goalNames[goal] + " 계획 " + shownPlans.length + "개 / 전체 " + savedPlans.length + "개";
+  // 개수 문구: 지금 화면에 보이는 계획 수를 안내
+  let countText;
+  if (savedPlans.length === 0) {
+    countText = "저장한 계획 0개";
+  } else if (currentFilter === "all") {
+    countText = "전체 계획 " + visiblePlans.length + "개를 보여 주고 있어요. (최대 " + maxPlans + "개)";
+  } else {
+    countText = "'" + goalNames[currentFilter] + "' 계획 " + visiblePlans.length + "개를 보여 주고 있어요. (전체 " + savedPlans.length + "개)";
+  }
   if (notice) {
     countText = notice + " " + countText;
   }
   listMessage.textContent = countText;
 
-  // 결과 없음: 저장한 계획이 아예 없을 때 / 고른 목표에 맞는 계획이 없을 때
-  listEmpty.hidden = shownPlans.length > 0;
+  // 결과 없음: ① 저장한 계획이 아예 없을 때  ② 고른 목표에 맞는 계획만 없을 때
+  planItems.hidden = visiblePlans.length === 0;
+  listEmpty.hidden = visiblePlans.length > 0;
   if (savedPlans.length === 0) {
-    listEmptyText.textContent = "아직 저장한 계획이 없어요. '첫 공부 계획 만들기'에서 계획을 만들면 여기에 저장돼요.";
+    listEmptyTitle.textContent = "아직 저장한 계획이 없어요.";
+    listEmptyText.textContent = "'첫 공부 계획 만들기'에서 계획을 만들면 여기에 저장돼요. 목록 기능을 먼저 보고 싶다면 예시 계획을 넣어 볼 수도 있어요.";
     listShowAll.hidden = true;
+    listSample.hidden = false;
     listNewPlan.textContent = "첫 공부 계획 만들기";
-  } else if (shownPlans.length === 0) {
-    listEmptyText.textContent = "'" + goalNames[goal] + "' 목표로 저장한 계획이 없어요. 전체 계획을 보거나 새 계획을 만들어 보세요.";
+  } else if (visiblePlans.length === 0) {
+    listEmptyTitle.textContent = "'" + goalNames[currentFilter] + "' 목표로 저장한 계획이 없어요.";
+    listEmptyText.textContent = "위에서 다른 목표를 고르거나 '전체 보기'를 눌러 보세요. 이 목표로 새 계획을 만들 수도 있어요.";
     listShowAll.hidden = false;
+    listSample.hidden = true;
     listNewPlan.textContent = "새 계획 만들기";
   }
 }
 
-listFilter.addEventListener("change", function () {
+// 필터 버튼 click: 고른 목표를 기억하고 목록을 다시 그림
+function setFilter(filter) {
+  currentFilter = filter;
   newPlanId = null;
   renderList();
+  console.log("선택한 필터: " + filter);
+}
+
+filterButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    setFilter(button.dataset.filter);
+  });
 });
 
 // 결과 없음 → 다른 선택 1: 전체 보기
 listShowAll.addEventListener("click", function () {
-  listFilter.value = "all";
-  renderList();
-  listFilter.focus();
+  setFilter("all");
+  focusCurrentFilter();
+});
+
+// 결과 없음(전체가 빔) → 예시 계획 3개를 넣어 목록 · 필터를 바로 확인
+// 과제 제출 예시는 일부러 넣지 않아 '고른 목표에만 결과 없음' 안내도 확인할 수 있게 함
+function dateAfter(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+listSample.addEventListener("click", function () {
+  const now = Date.now();
+  const samples = [
+    { id: now, subject: "데이터베이스", goal: "exam", examDate: dateAfter(14), timeText: "2시간", reminderTime: "19:00", savedDate: todayText() },
+    { id: now + 1, subject: "운영체제", goal: "exam", examDate: dateAfter(21), timeText: "1시간", reminderTime: "", savedDate: todayText() },
+    { id: now + 2, subject: "영어 단어", goal: "review", examDate: "", timeText: "30분", reminderTime: "07:00", savedDate: todayText() }
+  ];
+  savedPlans = samples;
+  if (!storePlans()) {
+    savedPlans = [];
+    listMessage.textContent = "브라우저 저장소를 쓸 수 없어 예시 계획을 넣지 못했어요.";
+    return;
+  }
+  newPlanId = null;
+  currentFilter = "all";
+  renderList("예시 계획 3개를 넣었어요.");
+  focusCurrentFilter();
 });
 
 // 결과 없음 → 다른 선택 2: 계획 만들기 흐름을 1단계부터 다시 열기
@@ -895,8 +975,150 @@ document.querySelector("#deleteSubmit").addEventListener("click", function () {
   deleteTargetId = null;
   newPlanId = null;
   renderList("'" + target.subject + "' 계획을 지웠어요.");
-  listFilter.focus();
+  focusCurrentFilter();
 });
 
 // 처음 열었을 때 저장돼 있던 목록을 그림
 renderList();
+
+// =====================================================================
+// 10주차: 내비게이션과 현재 위치
+//   메뉴 클릭 · 스크롤 · 새로고침 · 뒤로 가기 후에도
+//   주소(#hash) · 메뉴 표시(is-current, aria-current) · 실제 화면이 같은 곳을 가리키게 한다.
+//   좁은 화면에서는 '메뉴 열기' 버튼으로 같은 메뉴를 열고 닫는다.
+// =====================================================================
+
+// ---------- 25. 메뉴에 쓰는 요소 ----------
+const siteHeader = document.querySelector(".site-header");
+const mainNav = document.querySelector("#main-nav");
+const menuToggle = document.querySelector("#menu-toggle");
+const navLinks = document.querySelectorAll(".main-nav a");
+const mobileQuery = window.matchMedia("(max-width: 768px)");
+
+// 메뉴가 가리키는 영역들 (메뉴 순서 = 화면 순서)
+const navSections = Array.from(navLinks).map(function (link) {
+  return document.querySelector(link.getAttribute("href"));
+});
+
+// ---------- 26. 현재 메뉴 표시: 한 메뉴만 is-current + aria-current="page" ----------
+function setCurrentNav(hash) {
+  const hasMatch = Array.from(navLinks).some(function (link) {
+    return link.getAttribute("href") === hash;
+  });
+
+  navLinks.forEach(function (link, index) {
+    // 주소에 맞는 메뉴가 없으면(처음 열었을 때 등) 첫 메뉴를 현재 위치로
+    const current = hasMatch ? link.getAttribute("href") === hash : index === 0;
+    link.classList.toggle("is-current", current);
+    if (current) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+// ---------- 27. 지금 화면에 보이는 영역 찾기 ----------
+// 머리말 바로 아래 선을 지나간 영역 중 마지막 영역 = 지금 보고 있는 영역
+// (페이지 맨 아래에 닿으면 짧은 마지막 영역은 위까지 올라올 수 없으므로 따로 처리)
+function findSectionInView() {
+  const line = siteHeader.offsetHeight + 40;
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+
+  if (atBottom) {
+    // 메뉴로 이동해 온 영역이 화면 안에 보이면 그 영역, 아니면 마지막 영역
+    const target = navSections.find(function (section) {
+      return "#" + section.id === window.location.hash;
+    });
+    if (target) {
+      const top = target.getBoundingClientRect().top;
+      if (top >= 0 && top < window.innerHeight) return target;
+    }
+    return navSections[navSections.length - 1];
+  }
+
+  let found = navSections[0];
+  navSections.forEach(function (section) {
+    if (section.getBoundingClientRect().top <= line) {
+      found = section;
+    }
+  });
+  return found;
+}
+
+// 화면 위치 → 메뉴 표시 + 주소를 함께 맞춤
+// 주소는 replaceState로만 바꿔서 스크롤할 때마다 방문 기록이 쌓이지 않게 함
+function updateCurrentNav() {
+  const section = findSectionInView();
+  const hash = "#" + section.id;
+
+  if (window.location.hash !== hash && !(window.location.hash === "" && section === navSections[0])) {
+    history.replaceState(null, "", hash);
+  }
+  setCurrentNav(hash);
+}
+
+// 스크롤은 아주 자주 일어나므로 화면을 그릴 때 한 번만 계산
+let navTicking = false;
+window.addEventListener("scroll", function () {
+  if (navTicking) return;
+  navTicking = true;
+  requestAnimationFrame(function () {
+    navTicking = false;
+    updateCurrentNav();
+  });
+});
+
+// 메뉴 클릭 · 뒤로/앞으로 가기로 주소가 바뀌면 바로 메뉴 표시를 바꿈
+window.addEventListener("hashchange", function () {
+  setCurrentNav(window.location.hash);
+});
+
+// ---------- 28. 머리말 높이 → 영역 제목이 머리말에 가려지지 않게 (CSS scroll-margin-top) ----------
+function updateHeaderHeight() {
+  if (mainNav.classList.contains("is-open")) return;   // 메뉴가 펼쳐진 높이는 쓰지 않음
+  document.documentElement.style.setProperty("--header-height", siteHeader.offsetHeight + "px");
+}
+
+// ---------- 29. 모바일 메뉴 열기 / 닫기 ----------
+// 실제 표시(is-open) · 버튼 문구 · aria-expanded를 한 함수에서 함께 바꿈
+function setMenuOpen(isOpen) {
+  mainNav.classList.toggle("is-open", isOpen);
+  menuToggle.textContent = isOpen ? "메뉴 닫기" : "메뉴 열기";
+  menuToggle.setAttribute("aria-expanded", String(isOpen));
+}
+
+menuToggle.addEventListener("click", function () {
+  const isOpen = !mainNav.classList.contains("is-open");
+  setMenuOpen(isOpen);
+  console.log(isOpen ? "메뉴를 열었습니다." : "메뉴를 닫았습니다.");
+});
+
+// 목적지를 고르면: 메뉴를 닫고(작은 화면을 콘텐츠에 돌려줌) 이동은 링크 기본 동작 그대로
+navLinks.forEach(function (link) {
+  link.addEventListener("click", function () {
+    setMenuOpen(false);
+    setCurrentNav(link.getAttribute("href"));
+  });
+});
+
+// Esc 키로도 닫고, 커서를 버튼으로 돌려줌
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && mainNav.classList.contains("is-open")) {
+    setMenuOpen(false);
+    menuToggle.focus();
+  }
+});
+
+// 화면이 넓어지면 펼침 상태를 초기화 (넓은 화면은 항상 메뉴가 보임)
+mobileQuery.addEventListener("change", function () {
+  setMenuOpen(false);
+  updateHeaderHeight();
+});
+window.addEventListener("resize", updateHeaderHeight);
+
+// ---------- 30. 처음 열 때 · 새로고침 후 ----------
+// 주소의 #으로 먼저 표시하고, 브라우저가 스크롤 위치를 되돌린 뒤 실제 화면 기준으로 다시 맞춤
+updateHeaderHeight();
+setCurrentNav(window.location.hash);
+window.addEventListener("load", function () {
+  updateHeaderHeight();
+  updateCurrentNav();
+});
