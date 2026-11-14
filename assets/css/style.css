@@ -5,13 +5,18 @@
 
 /* ---------- 1. 색을 한 곳에서 관리 (색 이름표) ---------- */
 :root {
-  --main: #2f6fed;          /* 서비스 대표 색(파랑) */
+  --main: #2563eb;          /* 서비스 대표 색(파랑) — 11주차: #2f6fed(흰 글자 대비 4.55:1, 기준선 겨우 통과) → 더 진하게(5.17:1) */
   --main-dark: #1b4bb8;     /* 강조용 진한 파랑 */
   --text: #1f2430;          /* 본문 글자색 */
   --text-soft: #5a6172;     /* 설명 글자색(조금 연하게) */
   --line: #dfe4ee;          /* 테두리 선 색 */
   --page-bg: #f4f6fb;       /* 페이지 배경색 */
   --box-bg: #ffffff;        /* 내용 상자 배경색 */
+  /* 11주차 웹 접근성: 색 대비 기준(글자 4.5:1, 입력칸 테두리·초점 표시 3:1)을 넘는 색 */
+  --input-line: #7a8294;    /* 입력칸 테두리 (흰 배경 대비 3.9:1, 예전 --line은 1.3:1이라 칸이 잘 안 보였음) */
+  --success: #1e7b43;       /* 완료 배지 배경 (흰 글자 대비 5.3:1, 예전 #2e9d57은 3.5:1) */
+  --disabled: #6b7385;      /* 누를 수 없는 버튼 (흰 글자 대비 4.8:1, 예전 #9aa3b5는 2.5:1) */
+  --focus: #1b4bb8;         /* 밝은 배경 위 초점 테두리 */
 }
 
 /* ---------- 2. 기본값 정리 ---------- */
@@ -92,7 +97,7 @@ body {
   display: block;
   padding: 7px 13px;
   border-radius: 999px;
-  color: #e6eeff;           /* 기본 메뉴: 흰색보다 살짝 연하게 */
+  color: #ffffff;           /* 11주차: 연한 흰색(#e6eeff, 대비 3.9:1) → 흰색(5.2:1). 현재 위치는 색이 아닌 배경·굵기·밑줄로 구분 */
   font-size: 15px;
   text-decoration: none;    /* 밑줄 제거 */
 }
@@ -239,14 +244,13 @@ section p {
 #subscribe input {
   flex: 1 1 240px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   background-color: #ffffff;
   font-size: 16px;
 }
 
 #subscribe input:focus {
-  outline: none;
   border-color: var(--main);    /* 입력 중인 칸을 테두리 색으로 알려 줌 */
 }
 
@@ -295,7 +299,7 @@ section p {
 }
 
 #subscribe button:disabled {        /* 신청 완료 후 버튼: 회색 + 누를 수 없음 표시 */
-  background-color: #9aa3b5;
+  background-color: var(--disabled);
   cursor: not-allowed;
 }
 
@@ -410,14 +414,14 @@ section p {
 }
 
 .progress-bar.is-goal {             /* 목표 달성: 초록 막대 */
-  background-color: #2e9d57;
+  background-color: var(--success);
 }
 
 #alarmTime {
   width: 100%;
   max-width: 320px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   font-size: 16px;
   font-family: inherit;
@@ -442,8 +446,8 @@ section p {
 }
 
 #alarmButton:disabled {             /* 시간을 고르기 전: 회색 + 누를 수 없음 */
-  border-color: #c4cad6;
-  color: #9aa3b5;
+  border-color: var(--input-line);
+  color: var(--disabled);
   cursor: not-allowed;
 }
 
@@ -482,7 +486,7 @@ section p {
 }
 
 #planStart:disabled {               /* 계획 완성 후: 회색 + 누를 수 없음 */
-  background-color: #9aa3b5;
+  background-color: var(--disabled);
   cursor: not-allowed;
 }
 
@@ -513,7 +517,7 @@ section p {
 }
 
 #planProgress.is-done {             /* 완료: 초록 */
-  background-color: #2e9d57;
+  background-color: var(--success);
 }
 
 .plan-step {
@@ -545,7 +549,7 @@ section p {
   width: 100%;
   max-width: 360px;
   padding: 10px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   background-color: #ffffff;
   font-size: 16px;
@@ -554,7 +558,6 @@ section p {
 
 .plan-step input:focus,
 .plan-step select:focus {
-  outline: none;
   border-color: var(--main);
 }
 
@@ -892,7 +895,7 @@ section p {
   gap: 8px;
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   background-color: #ffffff;
   font-weight: normal;
@@ -921,7 +924,7 @@ section p {
 .plan-step input:focus-visible,
 .plan-step select:focus-visible,
 .plan-step label.choice:has(input:focus-visible) {
-  outline: 3px solid #a9c2fb;       /* 키보드로 이동한 위치가 잘 보이게 */
+  outline: 3px solid var(--focus);  /* 11주차: 연파랑(#a9c2fb, 1.8:1) → 진파랑(7.6:1) */
   outline-offset: 1px;
 }
 
@@ -965,8 +968,8 @@ section p {
 }
 
 .plan-actions button:disabled {     /* 저장 중: 회색 + 누를 수 없음 */
-  border-color: #9aa3b5;
-  background-color: #9aa3b5;
+  border-color: var(--disabled);
+  background-color: var(--disabled);
   color: #ffffff;
   cursor: wait;
 }
@@ -1170,5 +1173,116 @@ footer p {
 
   .plan-item-actions button {
     flex: 1;                          /* 자세히 보기 · 삭제를 반반 나눠 누르기 쉽게 */
+  }
+}
+
+
+/* =====================================================================
+   11주차: 웹 접근성
+   ① 색만으로 알리지 않기  ② 키보드 초점이 항상 보이게  ③ 첫 Tab에서 본문 바로가기
+   ===================================================================== */
+
+/* ---------- 12-1. 키보드 초점 표시: 모든 링크·버튼·입력칸에 공통 ----------
+   마우스로 누를 때는 안 보이고, Tab으로 이동할 때만(:focus-visible) 진한 테두리가 보인다.
+   위의 메뉴(파란 배경)처럼 따로 정한 곳은 그 규칙(노란 테두리)이 그대로 쓰인다. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.site-header a:focus-visible,
+.site-header button:focus-visible {
+  outline-color: #ffd54f;           /* 파란 머리말 위에서는 노란 테두리(대비 3.6:1) */
+}
+
+/* 본문 바로가기로 도착한 main 자체에는 큰 테두리를 그리지 않음 (다음 Tab부터 표시) */
+main:focus {
+  outline: none;
+}
+
+/* ---------- 12-2. 본문 바로가기 링크 ----------
+   평소에는 화면 위로 숨어 있다가, 새로고침 후 첫 Tab에서 왼쪽 위에 나타난다. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;                     /* 위에 붙은 머리말(z-index: 10)보다 위에 보이게 */
+  padding: 10px 14px;
+  border: 2px solid var(--main-dark);
+  border-radius: 8px;
+  background-color: var(--box-bg);
+  color: var(--text);
+  font-weight: bold;
+  text-decoration: none;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus-visible,
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* ---------- 12-3. 현재 선택: 색 + 굵기 + 밑줄 ----------
+   메뉴(aria-current), 필터(aria-pressed), 탭(aria-selected)은
+   화면 표시와 화면 읽기 프로그램이 읽는 상태가 같은 속성을 기준으로 바뀐다. */
+.main-nav a[aria-current="page"],
+.filter-button[aria-pressed="true"],
+.tab-button[aria-selected="true"] {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+/* ---------- 12-4. 오류·완료 문구에 기호를 붙여 색을 못 봐도 구분되게 ---------- */
+.plan-error:not(:empty)::before,
+#subscribeMessage.is-error::before,
+.status-message.is-error::before {
+  content: "⚠ 오류: ";
+}
+
+#subscribeMessage.is-success::before,
+.status-message.is-success::before {
+  content: "✓ ";
+}
+
+/* 방금 저장한 카드: 초록 테두리에 '방금 저장' 글자를 함께 */
+.new-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--success);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* 시험일이 지난 계획: 빨간 글자 + 경고 기호 */
+#planItems .plan-item-detail.is-past::before {
+  content: "⚠ ";
+}
+
+/* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글자 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 부드러운 스크롤·애니메이션을 끔 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }
