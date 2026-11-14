@@ -77,6 +77,7 @@ function handleSubscribe(event) {
     subscribeMessage.classList.remove("is-success");
     subscribeMessage.classList.add("is-error");
     emailInput.classList.add("is-error");
+    emailInput.setAttribute("aria-invalid", "true");   // 11주차: 화면 읽기 프로그램에도 '잘못된 입력'으로 알림
     emailInput.focus();
     return;
   }
@@ -86,6 +87,7 @@ function handleSubscribe(event) {
   subscribeMessage.classList.remove("is-error");
   subscribeMessage.classList.add("is-success");
   emailInput.classList.remove("is-error");
+  emailInput.removeAttribute("aria-invalid");
 
   // 버튼을 완료 상태로 바꾸고 중복 제출을 막음
   subscribeButton.textContent = "신청 완료";
@@ -110,6 +112,7 @@ function handleEmailInput() {
   const email = emailInput.value.trim();
   subscribeMessage.classList.remove("is-error", "is-success", "is-ready");
   emailInput.classList.remove("is-error", "is-ready");
+  emailInput.removeAttribute("aria-invalid");
 
   if (email === "") {
     subscribeMessage.textContent = "이메일을 입력한 뒤 신청해 주세요.";
@@ -138,6 +141,8 @@ function showTab(tabName) {
     const isSelected = button.dataset.tab === tabName;
     button.classList.toggle("is-active", isSelected);
     button.setAttribute("aria-selected", String(isSelected));
+    // 11주차: 선택된 탭만 Tab 순서에 남김 → Tab 한 번에 탭 목록을 지나 내용으로 들어감
+    button.tabIndex = isSelected ? 0 : -1;
   });
 
   // 탭 내용: 선택된 탭의 내용만 보이고 나머지는 숨김
@@ -152,6 +157,24 @@ tabButtons.forEach(function (button) {
   button.addEventListener("click", function () {
     showTab(button.dataset.tab);
   });
+});
+
+// 11주차: 키보드로 탭 바꾸기 — ← → 화살표(끝에서 반대쪽으로 돌아감), Home/End(처음/마지막)
+document.querySelector(".tab-list").addEventListener("keydown", function (event) {
+  const buttons = Array.from(tabButtons);
+  const index = buttons.indexOf(document.activeElement);
+  if (index === -1) return;
+
+  let next = null;
+  if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+  else if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = buttons.length - 1;
+  if (next === null) return;
+
+  event.preventDefault();
+  showTab(buttons[next].dataset.tab);
+  buttons[next].focus();
 });
 
 // ---------- 8. change 이벤트: 오늘의 할 일 체크 ----------
@@ -198,6 +221,7 @@ function handleHoursInput() {
   const percent = Math.min(Math.round((hours / goalHours) * 100), 100);
 
   progressBar.style.width = percent + "%";
+  studyHours.setAttribute("aria-valuetext", hours + "시간");   // 11주차: '3.5'가 아니라 '3.5시간'으로 읽힘
 
   if (hours >= goalHours) {
     progressMessage.textContent = "오늘 " + hours + "시간 공부! 목표 " + goalHours + "시간을 달성했어요.";
@@ -771,6 +795,13 @@ function makePlanItem(plan) {
   tag.className = "goal-tag is-" + plan.goal;
   tag.textContent = goalNames[plan.goal];
   head.append(subject, tag);
+  // 11주차: 방금 저장한 카드는 초록 테두리(색)만이 아니라 '방금 저장' 글자로도 알려 줌
+  if (plan.id === newPlanId) {
+    const badge = document.createElement("span");
+    badge.className = "new-badge";
+    badge.textContent = "방금 저장";
+    head.append(badge);
+  }
 
   const detail = document.createElement("p");
   detail.className = "plan-item-detail";
@@ -787,6 +818,7 @@ function makePlanItem(plan) {
   openButton.textContent = "자세히 보기";
   openButton.setAttribute("aria-expanded", "false");
   openButton.setAttribute("aria-controls", detail.id);
+  openButton.setAttribute("aria-label", plan.subject + " 계획 자세히 보기");   // 11주차: 카드가 여러 개여도 어느 계획의 버튼인지 구분
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
   deleteButton.className = "item-delete";
@@ -944,6 +976,7 @@ planItems.addEventListener("click", function (event) {
     const isOpen = detail.hidden;          // 숨겨져 있었으면 이제 연다
     detail.hidden = !isOpen;
     button.textContent = isOpen ? "접기" : "자세히 보기";
+    button.setAttribute("aria-label", plan.subject + " 계획 " + button.textContent);
     button.setAttribute("aria-expanded", String(isOpen));
     return;
   }
@@ -953,6 +986,11 @@ planItems.addEventListener("click", function (event) {
   deleteText.textContent = plan.subject + " · " + goalNames[plan.goal] + " · 하루 " + plan.timeText
     + " — 지운 계획은 되돌릴 수 없어요.";
   deleteConfirm.showModal();
+});
+
+// 11주차: Esc 키로 팝업을 닫아도 '취소'와 똑같이 처리하고, 커서는 선택한 필터로 돌려놓음
+deleteConfirm.addEventListener("cancel", function () {
+  deleteTargetId = null;
 });
 
 // 취소: 팝업만 닫고 목록은 그대로
@@ -1013,6 +1051,11 @@ function setCurrentNav(hash) {
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+
+  // 11주차: 브라우저 탭 제목도 지금 위치에 맞춤 → 여러 탭을 열어 두거나 화면 읽기 프로그램을 써도 위치를 알 수 있음
+  const currentLink = document.querySelector('.main-nav a[aria-current="page"]');
+  const pageName = currentLink ? currentLink.textContent.trim() : "서비스 소개";
+  document.title = pageName + " | 공부메이트";
 }
 
 // ---------- 27. 지금 화면에 보이는 영역 찾기 ----------
