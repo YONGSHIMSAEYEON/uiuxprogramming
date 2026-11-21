@@ -5,18 +5,36 @@
 
 /* ---------- 1. 색을 한 곳에서 관리 (색 이름표) ---------- */
 :root {
-  --main: #2563eb;          /* 서비스 대표 색(파랑) — 11주차: #2f6fed(흰 글자 대비 4.55:1, 기준선 겨우 통과) → 더 진하게(5.17:1) */
-  --main-dark: #1b4bb8;     /* 강조용 진한 파랑 */
-  --text: #1f2430;          /* 본문 글자색 */
-  --text-soft: #5a6172;     /* 설명 글자색(조금 연하게) */
-  --line: #dfe4ee;          /* 테두리 선 색 */
-  --page-bg: #f4f6fb;       /* 페이지 배경색 */
-  --box-bg: #ffffff;        /* 내용 상자 배경색 */
-  /* 11주차 웹 접근성: 색 대비 기준(글자 4.5:1, 입력칸 테두리·초점 표시 3:1)을 넘는 색 */
-  --input-line: #7a8294;    /* 입력칸 테두리 (흰 배경 대비 3.9:1, 예전 --line은 1.3:1이라 칸이 잘 안 보였음) */
-  --success: #1e7b43;       /* 완료 배지 배경 (흰 글자 대비 5.3:1, 예전 #2e9d57은 3.5:1) */
-  --disabled: #6b7385;      /* 누를 수 없는 버튼 (흰 글자 대비 4.8:1, 예전 #9aa3b5는 2.5:1) */
-  --focus: #1b4bb8;         /* 밝은 배경 위 초점 테두리 */
+  /* 12주차: 색 이름이 아니라 '화면에서 맡는 역할'로 이름을 붙인 공통 값(디자인 토큰).
+     버튼·메뉴·카드가 모두 이 값을 var()로 불러 쓰므로, 여기 한 줄만 바꾸면 전체가 같이 바뀐다. */
+  --page: #f4f6fb;          /* 페이지 배경 */
+  --surface: #ffffff;       /* 상자·카드 배경 */
+  --surface-soft: #f3f5fb;  /* 한 단계 가라앉은 배경 (완료 카드 등) */
+  --ink: #1f2430;           /* 본문 글자 */
+  --muted: #5a6172;         /* 보조 글자 (흰 배경 대비 6.1:1) */
+  --line: #dfe4ee;          /* 경계선 */
+  --blue: #2563eb;          /* 주요 행동 — 11주차: #2f6fed(흰 글자 대비 4.55:1) → 더 진하게(5.17:1) */
+  --blue-hover: #1b4bb8;    /* 주요 행동에 마우스를 올렸을 때 · 진한 강조 글자 */
+  --lavender: #e8eeff;      /* 보조 버튼 hover · 상태 라벨 배경 */
+  --periwinkle: #5b55d6;    /* 키보드 초점 테두리 (흰 배경 대비 5.6:1) */
+  --navy: #0f1d4a;          /* 넓은 화면 왼쪽 메뉴 배경 */
+  --lime: #cfff5e;          /* 왼쪽 메뉴의 현재 위치 선 */
+  --danger: #c62828;        /* 삭제·오류 */
+  --success: #1e7b43;       /* 완료 (흰 글자 대비 5.3:1, 예전 #2e9d57은 3.5:1) */
+  --input-line: #7a8294;    /* 입력칸 테두리 (흰 배경 대비 3.9:1) */
+  --disabled: #6b7385;      /* 누를 수 없는 버튼 (흰 글자 대비 4.8:1) */
+  --shadow: 0 6px 18px rgba(31, 36, 48, 0.08);
+  --radius: 8px;            /* 버튼 모서리 */
+  --sidebar-width: 250px;   /* 넓은 화면 왼쪽 메뉴 폭 = 본문 시작점 */
+
+  /* 3~11주차에 쓰던 이름은 위 토큰을 가리키게 해서 예전 규칙도 같은 값을 쓴다 */
+  --main: var(--blue);
+  --main-dark: var(--blue-hover);
+  --text: var(--ink);
+  --text-soft: var(--muted);
+  --page-bg: var(--page);
+  --box-bg: var(--surface);
+  --focus: var(--blue-hover);
 }
 
 /* ---------- 2. 기본값 정리 ---------- */
@@ -254,21 +272,6 @@ section p {
   border-color: var(--main);    /* 입력 중인 칸을 테두리 색으로 알려 줌 */
 }
 
-#subscribe button {
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--main);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-#subscribe button:hover {
-  background-color: var(--main-dark);
-}
-
 /* ---------- 9-1. 5주차: 신청 결과 안내 문구와 버튼 상태 ----------
    script.js가 결과에 따라 class(is-error / is-success)를 붙이면
    글자색·배경색이 바뀌어 처리 결과를 한눈에 알 수 있다. */
@@ -296,11 +299,6 @@ section p {
 
 #subscribe input.is-error {         /* 잘못 입력한 칸은 빨간 테두리 */
   border-color: #c62828;
-}
-
-#subscribe button:disabled {        /* 신청 완료 후 버튼: 회색 + 누를 수 없음 표시 */
-  background-color: var(--disabled);
-  cursor: not-allowed;
 }
 
 #subscribeMessage.is-ready {        /* 6주차: 입력 중 형식이 맞으면 파랑 */
@@ -428,27 +426,12 @@ section p {
 }
 
 #alarmButton {
-  margin-left: 8px;
-  padding: 10px 20px;
-  border: 2px solid var(--main);
-  border-radius: 8px;
-  background-color: #ffffff;
-  color: var(--main-dark);
-  font-size: 16px;
-  font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
+  margin-left: 8px;         /* 12주차: 모양은 공통 .button / .button-secondary 가 맡고 여기선 위치만 */
 }
 
 #alarmButton.is-on {                /* 알림 켜짐: 대표 색으로 채운 버튼 */
   background-color: var(--main);
   color: #ffffff;
-}
-
-#alarmButton:disabled {             /* 시간을 고르기 전: 회색 + 누를 수 없음 */
-  border-color: var(--input-line);
-  color: var(--disabled);
-  cursor: not-allowed;
 }
 
 .status-message {
@@ -469,25 +452,7 @@ section p {
    script.js가 현재 단계만 보이게 하고(hidden),
    오류가 있으면 has-error를 붙여 빨간 테두리와 안내 문구를 보여 준다. */
 #planStart {
-  margin-top: 8px;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--main);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-#planStart:hover {
-  background-color: var(--main-dark);
-}
-
-#planStart:disabled {               /* 계획 완성 후: 회색 + 누를 수 없음 */
-  background-color: var(--disabled);
-  cursor: not-allowed;
+  margin-top: 8px;          /* 12주차: 모양은 공통 .button / .button-primary 가 맡음 */
 }
 
 #planFlow {
@@ -602,23 +567,6 @@ section p {
   margin-top: 18px;
 }
 
-.plan-actions button {
-  padding: 10px 20px;
-  border: 2px solid var(--main);
-  border-radius: 8px;
-  background-color: var(--main);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.plan-actions button.is-secondary { /* 이전·다시 확인: 흰 버튼 */
-  background-color: #ffffff;
-  color: var(--main-dark);
-}
-
 #deleteConfirm {                    /* 삭제 확인 팝업 */
   width: calc(100% - 32px);
   max-width: 420px;
@@ -642,11 +590,6 @@ section p {
   background-color: #fdecec;
   color: #a12424;
   font-weight: bold;
-}
-
-.plan-actions button.is-danger {    /* 삭제 확정: 빨간 버튼 */
-  border-color: #c62828;
-  background-color: #c62828;
 }
 
 
@@ -732,45 +675,14 @@ section p {
   font-weight: bold;
 }
 
-#planItems {
-  display: grid;
-  gap: 10px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
 
 #planItems:empty,
 #planItems[hidden],
 #listEmpty[hidden],
 #listShowAll[hidden],
 #listSample[hidden],
-.plan-item-detail[hidden] {
+.plan-card-detail[hidden] {
   display: none;
-}
-
-.plan-item {
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background-color: #f7f9ff;
-}
-
-.plan-item.is-new {                 /* 방금 저장한 계획: 초록 테두리 */
-  border-color: #2e9d57;
-  background-color: #eefaf2;
-}
-
-.plan-item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.plan-item-subject {
-  font-size: 17px;
-  word-break: break-all;
 }
 
 .goal-tag {                         /* 목표 이름표: 목표마다 색이 다름 */
@@ -795,41 +707,6 @@ section p {
 .goal-tag.is-review {
   background-color: #e7f6ec;
   color: #245c3a;
-}
-
-#planItems .plan-item-detail {
-  margin: 10px 0 0;
-  color: var(--text);
-  font-size: 14px;
-  word-break: break-all;
-}
-
-#planItems .plan-item-detail.is-past { /* 시험일이 지난 계획: 빨간 글자 */
-  color: #c62828;
-  font-weight: bold;
-}
-
-.plan-item-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.plan-item-actions button {
-  padding: 8px 14px;
-  border: 1px solid var(--main);
-  border-radius: 8px;
-  background-color: #ffffff;
-  color: var(--main-dark);
-  font-size: 14px;
-  font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.plan-item-actions .item-delete {
-  border-color: #c62828;
-  color: #c62828;
 }
 
 #listEmpty {
@@ -967,10 +844,7 @@ section p {
   font-weight: bold;
 }
 
-.plan-actions button:disabled {     /* 저장 중: 회색 + 누를 수 없음 */
-  border-color: var(--disabled);
-  background-color: var(--disabled);
-  color: #ffffff;
+.plan-actions .button:disabled {    /* 저장 중: 회색(공통 .button:disabled) + 기다리는 커서 */
   cursor: wait;
 }
 
@@ -990,18 +864,11 @@ footer p {
   font-size: 14px;
 }
 
-/* ---------- 11. 태블릿·휴대폰 화면(768px 이하) ----------
-   화면 너비가 768px보다 좁아지면 가로로 놓였던 것들을
-   전부 세로로 쌓아서, 좁은 화면에서도 잘리지 않게 만든다. */
-@media (max-width: 768px) {
-
-  /* (1) 전체 글자와 바깥 여백을 조금 줄인다 */
-  body {
-    padding: 0 12px 36px;
-    font-size: 15px;
-  }
-
-  /* (2) 머리말: 로고 + '메뉴 열기' 버튼 한 줄 */
+/* ---------- 11-0. 12주차: 900px 이하 = 위쪽 막대 + 접이식 메뉴 ----------
+   (10주차에는 768px 이하에서만 접었지만, 901px 이상이 왼쪽 메뉴가 되면서
+    601~900px 태블릿 폭에서도 같은 '메뉴 열기' 버튼으로 같은 링크 목록을 펼친다.) */
+@media (max-width: 900px) {
+  /* 머리말: 로고 + '메뉴 열기' 버튼 한 줄 */
   .site-header {
     margin-bottom: 20px;
     padding: 10px 14px;
@@ -1011,7 +878,7 @@ footer p {
     font-size: 22px;
   }
 
-  /* (3) 10주차 모바일 메뉴: 버튼을 보이고, 메뉴는 버튼으로 열었을 때(is-open)만 한 열로 펼침 */
+  /* 10주차 메뉴: 버튼을 보이고, 메뉴는 버튼으로 열었을 때(is-open)만 한 열로 펼침 */
   .menu-toggle {
     display: inline-block;
     margin-left: auto;        /* 로고 오른쪽 끝, 로고와 겹치지 않게 같은 줄에 */
@@ -1052,6 +919,19 @@ footer p {
     padding: 11px 14px;
     border-radius: 8px;
     background-color: rgba(255, 255, 255, 0.12);
+  }
+
+}
+
+/* ---------- 11. 태블릿·휴대폰 화면(768px 이하) ----------
+   화면 너비가 768px보다 좁아지면 가로로 놓였던 것들을
+   전부 세로로 쌓아서, 좁은 화면에서도 잘리지 않게 만든다. */
+@media (max-width: 768px) {
+
+  /* (1) 전체 글자와 바깥 여백을 조금 줄인다 */
+  body {
+    padding: 0 12px 36px;
+    font-size: 15px;
   }
 
   /* (4) 영역 상자의 여백과 글자 크기 조정 */
@@ -1167,12 +1047,12 @@ footer p {
     padding: 9px 8px;
   }
 
-  .plan-item {
-    padding: 12px;
+  .plan-card {
+    padding: 18px 16px;
   }
 
-  .plan-item-actions button {
-    flex: 1;                          /* 자세히 보기 · 삭제를 반반 나눠 누르기 쉽게 */
+  .plan-card-actions .button {
+    flex: 1 1 auto;                   /* 카드 버튼을 줄 폭에 맞게 늘려 누르기 쉽게 */
   }
 }
 
@@ -1230,7 +1110,7 @@ main:focus {
 /* ---------- 12-3. 현재 선택: 색 + 굵기 + 밑줄 ----------
    메뉴(aria-current), 필터(aria-pressed), 탭(aria-selected)은
    화면 표시와 화면 읽기 프로그램이 읽는 상태가 같은 속성을 기준으로 바뀐다. */
-.main-nav a[aria-current="page"],
+.main-nav a[aria-current="location"],
 .filter-button[aria-pressed="true"],
 .tab-button[aria-selected="true"] {
   font-weight: 800;
@@ -1261,7 +1141,7 @@ main:focus {
 }
 
 /* 시험일이 지난 계획: 빨간 글자 + 경고 기호 */
-#planItems .plan-item-detail.is-past::before {
+.plan-card-detail.is-past::before {
   content: "⚠ ";
 }
 
@@ -1284,5 +1164,330 @@ main:focus {
   *::before,
   *::after {
     transition: none !important;
+  }
+}
+
+
+/* =====================================================================
+   12주차: UI 컴포넌트와 반복 가능한 인터페이스 구조
+   ① 토큰(:root) → ② 기본 클래스(.button) → ③ 변형 클래스(.button-primary …) → ④ 상태 선택자
+   ⑤ 화면 폭에 따른 메뉴(901px 이상 왼쪽 메뉴 / 900px 이하 접이식)
+   ⑥ 데이터 한 건 → 카드 한 장(.plan-card)과 상태(공부 중 / 완료)
+   ===================================================================== */
+
+/* ---------- 13-1. 기본 버튼: 높이·정렬·여백·글자를 모든 버튼이 함께 씀 ----------
+   모든 버튼의 높이를 바꾸고 싶으면 여기 한 곳만 고치면 된다. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;                 /* 손가락으로 누르기 충분한 높이 */
+  padding: 10px 20px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+/* ---------- 13-2. 변형 클래스: 행동의 우선순위 ---------- */
+.button-primary {                   /* 주요 행동: 다음 단계 · 저장 · 신청 */
+  border-color: var(--blue);
+  background-color: var(--blue);
+  color: #ffffff;
+}
+
+.button-primary:hover {
+  border-color: var(--blue-hover);
+  background-color: var(--blue-hover);
+}
+
+.button-secondary {                 /* 보조 행동: 이전 · 다시 작성 · 자세히 보기 */
+  border-color: var(--blue);
+  background-color: var(--surface);
+  color: var(--blue-hover);
+}
+
+.button-secondary:hover {
+  background-color: var(--lavender);
+}
+
+.button-danger {                    /* 되돌릴 수 없는 행동: 삭제 확정 */
+  border-color: var(--danger);
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+.button-text {                      /* 덜 중요한 행동: 테두리 없이 글자만 */
+  padding-inline: 10px;
+  background-color: transparent;
+  color: var(--blue-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button-text.is-danger {
+  color: var(--danger);
+}
+
+.button-small {                     /* 카드 안처럼 좁은 곳에 쓰는 작은 크기 */
+  min-height: 40px;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+
+/* 켜짐 상태(공부 알림 켜기/끄기): 보조 버튼이 주요 버튼 모양으로 바뀜 + 글자도 '알림 끄기'로 바뀜 */
+.button-secondary.is-on {
+  background-color: var(--blue);
+  color: #ffffff;
+}
+
+/* ---------- 13-3. 상태 선택자: 비활성 · 키보드 초점 ---------- */
+.button:disabled {
+  border-color: var(--disabled);
+  background-color: var(--disabled);
+  color: #ffffff;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--periwinkle);
+  outline-offset: 3px;
+}
+
+/* 선택 카드(목표 고르기): 선택(:checked)은 파란 테두리, 키보드 초점(:focus-visible)은 보라 테두리로 따로 표시 */
+.plan-step label.choice:has(input:focus-visible) {
+  outline: 3px solid var(--periwinkle);
+  outline-offset: 3px;
+}
+
+/* ---------- 13-4. 넓은 화면(901px 이상): 왼쪽 250px 고정 메뉴 ----------
+   메뉴 링크(href)와 본문 영역(id)은 그대로 두고 배치만 바꾼다. */
+.sidebar-cta {
+  display: none;                    /* 좁은 화면에서는 숨김 (메뉴 열기 버튼을 씀) */
+}
+
+@media (min-width: 901px) {
+  .site-header {
+    position: fixed;                /* 스크롤해도 왼쪽에 그대로 */
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    width: var(--sidebar-width);
+    max-width: none;
+    margin: 0;
+    padding: 28px 18px 20px;
+    overflow-y: auto;               /* 창 높이가 낮아도 메뉴를 끝까지 볼 수 있게 */
+    background-color: var(--navy);
+    border-radius: 0;
+  }
+
+  /* 고정 메뉴는 본문 자리를 차지하지 않으므로, 메뉴 폭만큼 본문 시작점을 오른쪽으로 옮김 */
+  body {
+    padding-left: calc(var(--sidebar-width) + 24px);
+    padding-top: 28px;
+  }
+
+  .sidebar-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    margin: 28px 0 22px;
+    padding: 12px;
+    border-radius: 10px;
+    background-color: var(--lavender);
+    color: var(--navy);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .sidebar-cta:hover {
+    background-color: #ffffff;
+  }
+
+  .main-nav {
+    width: 100%;
+    margin: 0;
+  }
+
+  .main-nav ul {
+    display: grid;                  /* 메뉴를 세로 한 줄로 */
+    justify-content: stretch;       /* 위쪽 막대일 때의 오른쪽 정렬을 풀고 메뉴 폭을 꽉 채움 */
+    gap: 5px;
+  }
+
+  .main-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 13px;
+    border-radius: 8px;
+    color: #edf0ff;
+  }
+
+  .main-nav a:hover {
+    background-color: #253a7a;
+    color: #ffffff;
+  }
+
+  /* 현재 위치: 진한 배경 + 왼쪽 연두 선 + 굵게·밑줄(11주차 규칙) — 색 하나에만 기대지 않음 */
+  .main-nav a.is-current {
+    background-color: #2c4391;
+    color: #ffffff;
+    box-shadow: inset 4px 0 0 var(--lime);
+  }
+
+  /* 왼쪽 메뉴에서는 본문 제목이 가려질 일이 없으므로 위쪽 여유만 조금 */
+  main section[id] {
+    scroll-margin-top: 16px;
+  }
+}
+
+/* ---------- 13-5. 계획 카드: 모든 카드가 같은 크기·간격·구조 ----------
+   카드마다 다른 것은 내용(과목·목표·날짜)과 상태(공부 중 / 완료)뿐이다. */
+.plan-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));   /* 넓은 화면: 두 열 */
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue);   /* 공부 중: 파란 윗선 */
+  border-radius: 14px;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.plan-card.is-done {                    /* 완료: 초록 윗선 + 가라앉은 배경 */
+  border-top-color: var(--success);
+  background-color: var(--surface-soft);
+}
+
+.plan-card.is-new {                     /* 방금 저장: 초록 테두리 (+ '방금 저장' 글자 배지) */
+  border-color: var(--success);
+}
+
+.plan-card-top {
+  display: flex;
+  flex-wrap: wrap;                      /* 라벨·날짜가 길면 다음 줄로 */
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding-right: 44px;                  /* 오른쪽 위 아이콘 자리 */
+}
+
+.plan-state {                           /* 상태 라벨: 색 + 글자로 상태를 알려 줌 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background-color: var(--lavender);
+  color: var(--blue-hover);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.is-done .plan-state {
+  background-color: var(--success);
+  color: #ffffff;
+}
+
+.plan-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.plan-card-icon {                       /* 목표 아이콘: 장식이라 화면 읽기 프로그램은 건너뜀 */
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--lavender);
+  color: var(--blue);
+  font-size: 18px;
+}
+
+.plan-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 18px;
+  word-break: break-all;
+}
+
+.is-done .plan-title-text {             /* 완료한 계획의 과목명: 취소선 (색 말고 모양으로도 구분) */
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.plan-meta {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.plan-card-detail {                     /* '자세히 보기'로 펼치는 내용 (아코디언) */
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--page);
+  color: var(--ink);
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.plan-card-detail.is-past {             /* 시험일이 지난 계획: 빨간 글자 + ⚠ */
+  color: var(--danger);
+  font-weight: bold;
+}
+
+.plan-card-actions {                    /* 버튼은 항상 카드 맨 아래, 같은 간격 */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.goal-tag {
+  font-size: 12px;
+}
+
+/* 700px 이하: 카드를 한 열로 → 과목명과 버튼에 쓸 너비가 넓어짐 */
+@media (max-width: 700px) {
+  .plan-list {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-card {
+    min-height: 0;
   }
 }

@@ -15,12 +15,16 @@
        10주차: 상단 메뉴로 지금 위치를 알 수 있고, 내 공부 계획을 목표별로 골라 보며,
                좁은 화면에서는 '메뉴 열기' 버튼으로 같은 메뉴를 쓴다
        11주차: 마우스 없이 키보드만으로, 색을 구분하기 어려워도, 화면 읽기 프로그램으로도
-               같은 정보를 얻고 계획 만들기 · 내 계획 찾기 · 신청을 끝낼 수 있다 -->
+               같은 정보를 얻고 계획 만들기 · 내 계획 찾기 · 신청을 끝낼 수 있다
+       12주차: 버튼·메뉴·계획 카드를 같은 규칙(색 토큰 + .button 클래스 + 카드 함수)으로 만들어
+               어느 화면에서든 같은 모양·같은 조작으로 쓰고, 계획마다 '공부 중 / 완료' 상태를 바꿀 수 있다 -->
   <!-- 11주차: 첫 Tab에서 메뉴 6개를 건너뛰고 본문으로 바로 가는 링크 (문서 맨 앞에 둠) -->
   <a class="skip-link" href="#content">본문 바로가기</a>
   <!-- 10주차: 메뉴 이름 = 도착하는 section의 제목 (href와 section id를 1:1로 맞춤) -->
   <header class="site-header">
     <h1 class="logo"><a href="#about" aria-label="공부메이트 처음으로 (서비스 소개)">공부메이트</a></h1>
+    <!-- 12주차: 자주 쓰는 행동 링크. 넓은 화면(901px 이상) 왼쪽 메뉴에서만 보임. ＋ 기호는 장식이라 읽지 않음 -->
+    <a class="sidebar-cta" href="#steps"><span aria-hidden="true">＋</span> 새 공부 계획 만들기</a>
     <button id="menu-toggle" class="menu-toggle" type="button"
             aria-controls="main-nav" aria-expanded="false">메뉴 열기</button>
     <nav id="main-nav" class="main-nav" aria-label="주요 메뉴">
@@ -109,7 +113,7 @@
           <option value="19:00">저녁 7시</option>
           <option value="22:00">밤 10시</option>
         </select>
-        <button type="button" id="alarmButton" aria-pressed="false" aria-describedby="alarmMessage" disabled>알림 켜기</button>
+        <button type="button" id="alarmButton" class="button button-secondary" aria-pressed="false" aria-describedby="alarmMessage" disabled>알림 켜기</button>
         <p id="alarmMessage" class="status-message" aria-live="polite">먼저 알림 받을 시간을 골라 주세요.</p>
       </div>
     </section>
@@ -123,7 +127,7 @@
       </ol>
 
       <!-- 7주차: 서비스의 핵심 행동 버튼 → 첫 공부 계획 만들기 흐름 -->
-      <button id="planStart" type="button" aria-controls="planFlow" aria-expanded="false">첫 공부 계획 만들기</button>
+      <button id="planStart" class="button button-primary" type="button" aria-controls="planFlow" aria-expanded="false">첫 공부 계획 만들기</button>
 
       <section id="planFlow" aria-labelledby="planFlowTitle" hidden>
         <h3 id="planFlowTitle">첫 공부 계획 만들기</h3>
@@ -147,7 +151,7 @@
               <p id="subjectError" class="plan-error" role="alert"></p>
             </div>
             <div class="plan-actions">
-              <button id="planNext1" type="button">공부 목표 고르기</button>
+              <button id="planNext1" type="button" class="button button-primary">공부 목표 고르기</button>
             </div>
           </section>
 
@@ -205,8 +209,8 @@
             </div>
 
             <div class="plan-actions">
-              <button id="planBack2" type="button" class="is-secondary">이전</button>
-              <button id="planNext2" type="button">입력 내용 확인</button>
+              <button id="planBack2" type="button" class="button button-secondary">이전</button>
+              <button id="planNext2" type="button" class="button button-primary">입력 내용 확인</button>
             </div>
           </section>
 
@@ -227,8 +231,8 @@
 
             <p id="planStatus" class="status-message" role="status"></p>
             <div class="plan-actions">
-              <button id="planBack3" type="button" class="is-secondary">이전</button>
-              <button id="planSubmit" type="submit">계획 만들기</button>
+              <button id="planBack3" type="button" class="button button-secondary">이전</button>
+              <button id="planSubmit" type="submit" class="button button-primary">계획 만들기</button>
             </div>
           </section>
 
@@ -237,8 +241,8 @@
             <p id="planResult" class="status-message is-success"></p>
             <p class="plan-help">위의 '미리 써 보기 &gt; 오늘의 할 일'에서 오늘 할 공부를 체크해 보세요.</p>
             <div class="plan-actions">
-              <button id="planRestart" type="button" class="is-secondary">새 계획 다시 작성</button>
-              <button id="planGoList" type="button">내 공부 계획 보기</button>
+              <button id="planRestart" type="button" class="button button-secondary">새 계획 다시 작성</button>
+              <button id="planGoList" type="button" class="button button-primary">내 공부 계획 보기</button>
             </div>
           </section>
         </form>
@@ -247,7 +251,7 @@
       <!-- 8주차(중간고사): 저장한 계획 목록 → 목표로 찾기 · 자세히 보기 · 삭제(취소) -->
       <section id="planList" aria-labelledby="planListTitle">
         <h3 id="planListTitle">내 공부 계획</h3>
-        <p class="plan-help">저장한 계획을 목표별로 골라 보고, 다 끝난 계획은 지울 수 있어요. (최대 5개)</p>
+        <p class="plan-help">저장한 계획을 목표별로 골라 보고, 다 끝낸 계획은 '완료로 표시'하거나 지울 수 있어요. (최대 5개)</p>
 
         <!-- 10주차: 목표(카테고리) 필터 버튼. data-filter 값 = 계획의 goal 값 -->
         <p id="filterLabel" class="filter-label">목표로 골라 보기</p>
@@ -259,16 +263,17 @@
         </div>
 
         <p id="listMessage" class="status-message" aria-live="polite">저장한 계획 0개</p>
-        <ul id="planItems"></ul>
+        <!-- 12주차: 카드 한 장 = 계획 한 건. script.js의 createPlanCard(plan)가 같은 구조로 만들어 붙임 -->
+        <ul id="planItems" class="plan-list"></ul>
 
         <!-- 결과 없음: 전체가 비었을 때와 고른 목표에만 없을 때 문구·버튼이 다름 -->
         <div id="listEmpty">
           <p id="listEmptyTitle" class="empty-title"></p>
           <p id="listEmptyText"></p>
           <div class="plan-actions">
-            <button id="listShowAll" type="button" class="is-secondary">전체 보기</button>
-            <button id="listSample" type="button" class="is-secondary">예시 계획 3개 넣어 보기</button>
-            <button id="listNewPlan" type="button">첫 공부 계획 만들기</button>
+            <button id="listShowAll" type="button" class="button button-secondary">전체 보기</button>
+            <button id="listSample" type="button" class="button button-secondary">예시 계획 3개 넣어 보기</button>
+            <button id="listNewPlan" type="button" class="button button-primary">첫 공부 계획 만들기</button>
           </div>
         </div>
 
@@ -276,8 +281,8 @@
           <h4 id="deleteTitle">이 계획을 지울까요?</h4>
           <p id="deleteText"></p>
           <div class="plan-actions">
-            <button id="deleteCancel" type="button" class="is-secondary">취소</button>
-            <button id="deleteSubmit" type="button" class="is-danger">삭제</button>
+            <button id="deleteCancel" type="button" class="button button-secondary">취소</button>
+            <button id="deleteSubmit" type="button" class="button button-danger">삭제</button>
           </div>
         </dialog>
       </section>
@@ -295,7 +300,7 @@
           placeholder="name@example.com"
           aria-describedby="subscribeMessage"
         >
-        <button id="subscribeButton" type="submit">무료로 시작하기</button>
+        <button id="subscribeButton" type="submit" class="button button-primary">무료로 시작하기</button>
       </form>
       <p id="subscribeMessage" aria-live="polite">이메일을 입력한 뒤 신청해 주세요.</p>
     </section>
