@@ -17,6 +17,12 @@
 //   현재 위치 메뉴 표시(is-current · aria-current, 주소 #과 동기화),
 //   내 공부 계획 목표 필터 버튼(aria-pressed) + 표시 개수 + 두 종류의 빈 결과 안내,
 //   좁은 화면의 메뉴 열기/닫기(aria-expanded, 목적지 선택 시 닫힘).
+// 11주차: 웹 접근성 (키보드 탭 이동, 탭 제목, aria-invalid, 버튼 이름에 과목명 등)
+// 12주차: 반복 가능한 UI 컴포넌트
+//   createPlanCard(plan): 계획 한 건 → 카드 한 장 (상태 라벨 · 날짜 · 자세히 보기 · 완료 표시 · 삭제)
+//   카드 버튼은 data-action / data-id 로 구분해서 목록(ul) 하나의 click에서 처리,
+//   계획마다 '공부 중 / 완료' 상태(plan.done)를 바꾸고 새로고침 뒤에도 유지,
+//   901px 이상은 왼쪽 메뉴, 900px 이하는 '메뉴 열기' 접이식 메뉴.
 
 // 개발자 도구 Console에서 script.js 연결 여부를 확인하기 위한 문장
 console.log("JavaScript가 연결되었습니다.");
@@ -655,7 +661,8 @@ function savePlan(data) {
     examDate: data.get("examDate") || "",            // 숨겨진(disabled) 칸이면 null → 빈 값
     timeText: studyTime.options[studyTime.selectedIndex].text,
     reminderTime: data.get("reminderTime") || "",
-    savedDate: todayText()
+    savedDate: todayText(),
+    done: false                                     // 12주차: 공부 중(false) / 완료(true)
   };
   savedPlans.push(plan);
 
@@ -727,10 +734,11 @@ const deleteText = document.querySelector("#deleteText");
 
 const maxPlans = 5;               // 목록에 둘 수 있는 계획 수
 const storageKey = "studymate-plans";
-let savedPlans = loadPlans();     // Array: 저장한 계획 { id, subject, goal, examDate, timeText, reminderTime, savedDate }
+let savedPlans = loadPlans();     // Array: 저장한 계획 { id, subject, goal, examDate, timeText, reminderTime, savedDate, done }
 let deleteTargetId = null;        // 삭제 팝업에서 지울 계획의 id
 let newPlanId = null;             // 방금 저장해서 초록으로 강조할 계획의 id
 let currentFilter = "all";        // 10주차: 지금 고른 목표 필터 (all / exam / assignment / review)
+const openDetailIds = new Set();  // 12주차: '자세히 보기'를 펼쳐 둔 카드 id (목록을 다시 그려도 펼침 상태 유지)
 
 // 새로고침해도 목록이 남도록 브라우저 저장소(localStorage)에 보관
 // (저장소를 쓸 수 없는 브라우저에서는 빈 목록으로 시작)
@@ -780,54 +788,99 @@ function detailText(plan) {
   return text + " · 저장한 날 " + plan.savedDate;
 }
 
-function makePlanItem(plan) {
-  const item = document.createElement("li");
-  item.className = "plan-item";
-  item.dataset.id = plan.id;
-  item.classList.toggle("is-new", plan.id === newPlanId);
+// ---------- 12주차: 카드 컴포넌트 ----------
+// 태그 · 클래스 · 글을 받아 요소 하나를 만드는 작은 도우미
+// (입력값은 textContent로만 넣어서 HTML 코드로 해석되지 않게 함)
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
 
-  const head = document.createElement("div");
-  head.className = "plan-item-head";
-  const subject = document.createElement("strong");
-  subject.className = "plan-item-subject";
-  subject.textContent = plan.subject;          // 입력값은 textContent로만 넣음
-  const tag = document.createElement("span");
-  tag.className = "goal-tag is-" + plan.goal;
-  tag.textContent = goalNames[plan.goal];
-  head.append(subject, tag);
+const goalIcons = { exam: "✎", assignment: "▤", review: "↻" };   // 목표별 장식 아이콘
+
+// 카드 아래 한 줄 요약: "하루 2시간 · 알림 저녁 7시"
+function metaText(plan) {
+  let text = "하루 " + plan.timeText;
+  text += plan.reminderTime ? " · 알림 " + reminderText(plan.reminderTime) : " · 알림 없음";
+  return text;
+}
+
+// 계획 한 건(plan) → 카드 한 장(li). 모든 카드가 같은 구조, 상태만 plan.done 으로 달라짐
+function createPlanCard(plan) {
+  const isDone = plan.done === true;     // 예전에 저장한 계획(done 없음)은 '공부 중'
+  const card = document.createElement("li");
+  card.className = isDone ? "plan-card is-done" : "plan-card";
+  card.classList.toggle("is-new", plan.id === newPlanId);
+  card.dataset.id = plan.id;
+
+  // ① 윗줄: 상태 라벨(색 + 글자) · 저장한 날
+  const top = document.createElement("div");
+  top.className = "plan-card-top";
+  top.append(createText("span", "plan-state", isDone ? "✓ 완료" : "공부 중"));
   // 11주차: 방금 저장한 카드는 초록 테두리(색)만이 아니라 '방금 저장' 글자로도 알려 줌
   if (plan.id === newPlanId) {
-    const badge = document.createElement("span");
-    badge.className = "new-badge";
-    badge.textContent = "방금 저장";
-    head.append(badge);
+    top.append(createText("span", "new-badge", "방금 저장"));
+  }
+  const date = new Date(plan.savedDate);
+  if (!Number.isNaN(date.getTime())) {   // 올바른 날짜일 때만 표시
+    const dateText = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric", month: "long", day: "numeric"
+    }).format(date);
+    const time = createText("time", "plan-date", dateText + " 저장");
+    time.dateTime = plan.savedDate;      // 기계가 읽는 값(2026-11-21)과 화면 글자를 나눔
+    top.append(time);
   }
 
-  const detail = document.createElement("p");
-  detail.className = "plan-item-detail";
+  // ② 목표 아이콘(장식) · 과목명 + 목표 이름표 · 요약
+  const icon = createText("span", "plan-card-icon", goalIcons[plan.goal] || "•");
+  icon.setAttribute("aria-hidden", "true");
+  const title = document.createElement("h4");
+  title.className = "plan-title";
+  title.append(createText("span", "plan-title-text", plan.subject),
+               createText("span", "goal-tag is-" + plan.goal, goalNames[plan.goal]));
+  card.append(top, icon, title, createText("p", "plan-meta", metaText(plan)));
+
+  // ③ 펼치는 내용(아코디언): 처음엔 접힘, 펼쳐 둔 카드는 다시 그려도 펼친 채로
+  const isOpen = openDetailIds.has(plan.id);
+  const detail = createText("p", "plan-card-detail", detailText(plan));
   detail.id = "detail-" + plan.id;
-  detail.textContent = detailText(plan);
   detail.classList.toggle("is-past", plan.goal === "exam" && daysUntil(plan.examDate) < 0);
-  detail.hidden = true;
+  detail.hidden = !isOpen;
+  card.append(detail);
 
+  // ④ 버튼 세 개: 같은 .button 규칙 + 우선순위만 다른 변형 클래스
+  //    data-action = 어떤 행동인지, data-id = 어느 계획인지
+  //    aria-label에 과목명을 넣어 카드가 여러 개여도 어느 계획의 버튼인지 구분
   const actions = document.createElement("div");
-  actions.className = "plan-item-actions";
-  const openButton = document.createElement("button");
-  openButton.type = "button";
-  openButton.className = "item-open";
-  openButton.textContent = "자세히 보기";
-  openButton.setAttribute("aria-expanded", "false");
-  openButton.setAttribute("aria-controls", detail.id);
-  openButton.setAttribute("aria-label", plan.subject + " 계획 자세히 보기");   // 11주차: 카드가 여러 개여도 어느 계획의 버튼인지 구분
-  const deleteButton = document.createElement("button");
-  deleteButton.type = "button";
-  deleteButton.className = "item-delete";
-  deleteButton.textContent = "삭제";
-  deleteButton.setAttribute("aria-label", plan.subject + " 계획 삭제");
-  actions.append(openButton, deleteButton);
+  actions.className = "plan-card-actions";
 
-  item.append(head, detail, actions);
-  return item;
+  const openButton = createText("button", "button button-secondary button-small",
+    isOpen ? "접기" : "자세히 보기");
+  openButton.type = "button";
+  openButton.dataset.action = "open";
+  openButton.dataset.id = plan.id;
+  openButton.setAttribute("aria-expanded", String(isOpen));
+  openButton.setAttribute("aria-controls", detail.id);
+  openButton.setAttribute("aria-label", plan.subject + " 계획 " + openButton.textContent);
+
+  const toggleButton = createText("button", "button button-primary button-small",
+    isDone ? "다시 공부 중으로" : "완료로 표시");
+  toggleButton.type = "button";
+  toggleButton.dataset.action = "toggle";
+  toggleButton.dataset.id = plan.id;
+  toggleButton.setAttribute("aria-label", plan.subject + " 계획 " + toggleButton.textContent);
+
+  const deleteButton = createText("button", "button button-text is-danger button-small", "삭제");
+  deleteButton.type = "button";
+  deleteButton.dataset.action = "delete";
+  deleteButton.dataset.id = plan.id;
+  deleteButton.setAttribute("aria-label", plan.subject + " 계획 삭제");
+
+  actions.append(openButton, toggleButton, deleteButton);
+  card.append(actions);
+  return card;
 }
 
 // 10주차: 저장한 계획 배열에서 지금 고른 목표의 계획만 골라냄 (9주차 데이터 구조 그대로 사용)
@@ -865,7 +918,7 @@ function renderList(notice) {
 
   planItems.replaceChildren();
   visiblePlans.forEach(function (plan) {
-    planItems.append(makePlanItem(plan));
+    planItems.append(createPlanCard(plan));   // 12주차: 카드 한 장은 createPlanCard가 만듦
   });
   updateFilterButtons();
 
@@ -877,6 +930,11 @@ function renderList(notice) {
     countText = "전체 계획 " + visiblePlans.length + "개를 보여 주고 있어요. (최대 " + maxPlans + "개)";
   } else {
     countText = "'" + goalNames[currentFilter] + "' 계획 " + visiblePlans.length + "개를 보여 주고 있어요. (전체 " + savedPlans.length + "개)";
+  }
+  // 12주차: 상태별 개수도 함께 (공부 중 / 완료)
+  if (visiblePlans.length > 0) {
+    const doneCount = visiblePlans.filter(function (plan) { return plan.done === true; }).length;
+    countText += " 공부 중 " + (visiblePlans.length - doneCount) + "개 · 완료 " + doneCount + "개.";
   }
   if (notice) {
     countText = notice + " " + countText;
@@ -951,37 +1009,63 @@ listSample.addEventListener("click", function () {
 });
 
 // 결과 없음 → 다른 선택 2: 계획 만들기 흐름을 1단계부터 다시 열기
-listNewPlan.addEventListener("click", function () {
+// 12주차: 같은 동작을 왼쪽 메뉴의 '＋ 새 공부 계획 만들기' 링크도 쓰므로 함수 하나로 묶음
+function openPlanFlow() {
   resetPlan();
   planFlow.hidden = false;
   planStart.setAttribute("aria-expanded", "true");
   planFlow.scrollIntoView({ behavior: "smooth", block: "start" });
   subjectName.focus({ preventScroll: true });
-});
+}
 
-// ---------- 24. 카드 버튼: 자세히 보기 / 삭제 ----------
-// 카드는 저장할 때마다 새로 만들어지므로 목록(ul) 하나에 click을 연결해 처리
+listNewPlan.addEventListener("click", openPlanFlow);
+
+// ---------- 24. 카드 버튼: 자세히 보기 / 완료 표시 / 삭제 ----------
+// 카드는 다시 그릴 때마다 새로 만들어지므로 목록(ul) 하나에 click을 연결하고,
+// 누른 버튼의 data-action(행동)과 data-id(어느 계획)를 읽어 처리한다.
 planItems.addEventListener("click", function (event) {
-  const button = event.target.closest("button");
+  const button = event.target.closest("button[data-action]");
   if (!button) {
     return;
   }
-  const item = button.closest(".plan-item");
   const plan = savedPlans.find(function (p) {
-    return String(p.id) === item.dataset.id;
+    return String(p.id) === button.dataset.id;
   });
+  if (!plan) {
+    return;
+  }
 
-  if (button.classList.contains("item-open")) {
-    const detail = item.querySelector(".plan-item-detail");
+  // 자세히 보기 ↔ 접기 (아코디언): 버튼 글자 · aria-expanded · 내용 표시를 함께 바꿈
+  if (button.dataset.action === "open") {
+    const detail = document.getElementById(button.getAttribute("aria-controls"));
     const isOpen = detail.hidden;          // 숨겨져 있었으면 이제 연다
     detail.hidden = !isOpen;
+    if (isOpen) openDetailIds.add(plan.id);
+    else openDetailIds.delete(plan.id);
     button.textContent = isOpen ? "접기" : "자세히 보기";
     button.setAttribute("aria-label", plan.subject + " 계획 " + button.textContent);
     button.setAttribute("aria-expanded", String(isOpen));
     return;
   }
 
-  // 삭제: 바로 지우지 않고 확인 팝업으로 한 번 더 묻기
+  // 12주차: 완료로 표시 ↔ 다시 공부 중으로 — 데이터를 바꾸고 저장한 뒤 목록을 다시 그림
+  if (button.dataset.action === "toggle") {
+    const wasDone = plan.done === true;
+    plan.done = !wasDone;
+    if (!storePlans()) {
+      plan.done = wasDone;                 // 저장 실패: 화면도 원래대로
+      listMessage.textContent = "브라우저 저장소에 저장하지 못해 상태를 바꾸지 못했어요.";
+      return;
+    }
+    newPlanId = null;
+    renderList("'" + plan.subject + "' 계획을 " + (plan.done ? "완료로 표시했어요." : "다시 공부 중으로 바꿨어요."));
+    // 다시 그려진 같은 카드의 같은 버튼으로 초점을 돌려 키보드 사용자가 위치를 잃지 않게
+    const sameButton = planItems.querySelector('button[data-action="toggle"][data-id="' + plan.id + '"]');
+    if (sameButton) sameButton.focus();
+    return;
+  }
+
+  // 삭제: 바로 지우지 않고 확인 팝업(모달)으로 한 번 더 묻기
   deleteTargetId = plan.id;
   deleteText.textContent = plan.subject + " · " + goalNames[plan.goal] + " · 하루 " + plan.timeText
     + " — 지운 계획은 되돌릴 수 없어요.";
@@ -1010,6 +1094,7 @@ document.querySelector("#deleteSubmit").addEventListener("click", function () {
   storePlans();
   deleteConfirm.close();
 
+  openDetailIds.delete(deleteTargetId);
   deleteTargetId = null;
   newPlanId = null;
   renderList("'" + target.subject + "' 계획을 지웠어요.");
@@ -1031,14 +1116,21 @@ const siteHeader = document.querySelector(".site-header");
 const mainNav = document.querySelector("#main-nav");
 const menuToggle = document.querySelector("#menu-toggle");
 const navLinks = document.querySelectorAll(".main-nav a");
-const mobileQuery = window.matchMedia("(max-width: 768px)");
+const mobileQuery = window.matchMedia("(max-width: 900px)");   // 12주차: 900px 이하 = 접이식 메뉴 (901px 이상 = 왼쪽 메뉴)
+const sidebarCta = document.querySelector(".sidebar-cta");
+
+// 12주차: 위에 붙은 머리말이 본문을 가리는 높이. 왼쪽 메뉴(넓은 화면)일 때는 본문을 가리지 않으므로 0
+function headerOffset() {
+  return mobileQuery.matches ? siteHeader.offsetHeight : 0;
+}
 
 // 메뉴가 가리키는 영역들 (메뉴 순서 = 화면 순서)
 const navSections = Array.from(navLinks).map(function (link) {
   return document.querySelector(link.getAttribute("href"));
 });
 
-// ---------- 26. 현재 메뉴 표시: 한 메뉴만 is-current + aria-current="page" ----------
+// ---------- 26. 현재 메뉴 표시: 한 메뉴만 is-current + aria-current="location" ----------
+// 12주차: 한 페이지 안의 위치이므로 "page" 대신 "location"으로 알림
 function setCurrentNav(hash) {
   const hasMatch = Array.from(navLinks).some(function (link) {
     return link.getAttribute("href") === hash;
@@ -1048,12 +1140,12 @@ function setCurrentNav(hash) {
     // 주소에 맞는 메뉴가 없으면(처음 열었을 때 등) 첫 메뉴를 현재 위치로
     const current = hasMatch ? link.getAttribute("href") === hash : index === 0;
     link.classList.toggle("is-current", current);
-    if (current) link.setAttribute("aria-current", "page");
+    if (current) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
   });
 
   // 11주차: 브라우저 탭 제목도 지금 위치에 맞춤 → 여러 탭을 열어 두거나 화면 읽기 프로그램을 써도 위치를 알 수 있음
-  const currentLink = document.querySelector('.main-nav a[aria-current="page"]');
+  const currentLink = document.querySelector('.main-nav a[aria-current="location"]');
   const pageName = currentLink ? currentLink.textContent.trim() : "서비스 소개";
   document.title = pageName + " | 공부메이트";
 }
@@ -1062,7 +1154,7 @@ function setCurrentNav(hash) {
 // 머리말 바로 아래 선을 지나간 영역 중 마지막 영역 = 지금 보고 있는 영역
 // (페이지 맨 아래에 닿으면 짧은 마지막 영역은 위까지 올라올 수 없으므로 따로 처리)
 function findSectionInView() {
-  const line = siteHeader.offsetHeight + 40;
+  const line = headerOffset() + 40;
   const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
   if (atBottom) {
@@ -1117,7 +1209,7 @@ window.addEventListener("hashchange", function () {
 // ---------- 28. 머리말 높이 → 영역 제목이 머리말에 가려지지 않게 (CSS scroll-margin-top) ----------
 function updateHeaderHeight() {
   if (mainNav.classList.contains("is-open")) return;   // 메뉴가 펼쳐진 높이는 쓰지 않음
-  document.documentElement.style.setProperty("--header-height", siteHeader.offsetHeight + "px");
+  document.documentElement.style.setProperty("--header-height", headerOffset() + "px");
 }
 
 // ---------- 29. 모바일 메뉴 열기 / 닫기 ----------
@@ -1140,6 +1232,14 @@ navLinks.forEach(function (link) {
     setMenuOpen(false);
     setCurrentNav(link.getAttribute("href"));
   });
+});
+
+// 12주차: 왼쪽 메뉴의 '＋ 새 공부 계획 만들기' → 이용 방법 영역으로 가서 계획 만들기 1단계를 바로 엶
+sidebarCta.addEventListener("click", function (event) {
+  event.preventDefault();
+  history.replaceState(null, "", "#steps");
+  setCurrentNav("#steps");
+  openPlanFlow();
 });
 
 // Esc 키로도 닫고, 커서를 버튼으로 돌려줌
