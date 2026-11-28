@@ -464,6 +464,26 @@ section p {
   border-radius: 12px;
 }
 
+/* 13주차: 새로고침 뒤 복구 안내 (내용이 없으면 자리를 차지하지 않음) */
+.draft-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;          /* 좁은 화면에서는 버튼이 안내 아래 줄로 내려감 */
+  gap: 10px 16px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--lime, #84cc16);
+  border-radius: 10px;
+  background-color: var(--surface);
+}
+.draft-notice p { margin: 0; }
+.draft-notice:has(p:empty) {
+  display: none;
+}
+.draft-notice button[hidden] { display: none; }
+
 #planFlow[hidden],
 .plan-step[hidden],
 .extra-area[hidden] {

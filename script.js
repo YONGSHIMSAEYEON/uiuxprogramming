@@ -331,11 +331,17 @@ const goalNames = { exam: "시험 대비", assignment: "과제 제출", review: 
 const subjectMin = 2;
 const subjectMax = 20;
 
+// 13주차: 작성 중인 계획은 sessionStorage(같은 탭에서만 유지)에, 저장한 계획은 localStorage에 둔다
+const draftKey = "studymate-plan-draft-v1";
+const draftStatus = document.querySelector("#draft-status");
+const draftDiscard = document.querySelector("#draft-discard");
+
 let currentStep = 1;     // Number: 지금 보이는 단계
 let isSaving = false;    // Boolean: 저장 중인가 (중복 제출 방지)
 
 // ---------- 12. 현재 단계만 보여 주는 함수 ----------
-function showStep(step) {
+// 13주차: save가 true면 단계를 옮길 때 작성 중인 내용도 임시 보관 (복구할 때는 false로 불러 다시 저장하지 않음)
+function showStep(step, save = true) {
   currentStep = step;
   planSteps.forEach(function (item) {
     item.hidden = Number(item.dataset.step) !== step;
@@ -345,6 +351,10 @@ function showStep(step) {
     ? step + " / 3 · 계획 만들기 단계"
     : "계획 완성";
   planProgress.classList.toggle("is-done", step === 4);
+
+  if (save && step <= 3) {
+    saveDraft();
+  }
 }
 
 // ---------- 13. 오류 표시 / 해제를 한 곳에서 처리 ----------
@@ -590,6 +600,7 @@ function setSubmitState(state, message) {
   isSaving = state === "loading";
   planSubmit.disabled = isSaving;           // 저장 중에는 버튼을 잠가 중복 제출을 막음
   planBack3.disabled = isSaving;
+  draftDiscard.disabled = isSaving;         // 13주차: 저장하는 동안 '처음부터 입력하기'도 잠금
   planForm.setAttribute("aria-busy", String(isSaving));
   planStatus.classList.remove("is-loading", "is-error");
 
@@ -681,6 +692,7 @@ function savePlan(data) {
   planStart.disabled = true;
   showStep(4);
 
+  clearDraft();                   // 13주차: 저장에 성공했으니 임시 보관한 작성 내용은 지움
   newPlanId = plan.id;
   currentFilter = "all";          // 다른 목표로 골라 보던 중이어도 방금 저장한 계획이 보이도록
   renderList("'" + plan.subject + "' 계획을 목록에 추가했어요.");
@@ -689,6 +701,7 @@ function savePlan(data) {
 
 // ---------- 21. 다시 작성: 입력값 · 안내 문구 · 버튼 상태를 함께 초기화 ----------
 function resetPlan() {
+  clearDraft();                              // 13주차: 새로 쓰기 시작하면 임시 보관한 내용도 지움
   planForm.reset();                          // 입력·선택 값을 처음 값으로
   toggleArea(examArea, examDate, goalExam, false);
   toggleArea(reminderArea, reminderTime, wantReminder, false);
@@ -711,6 +724,132 @@ document.querySelector("#planRestart").addEventListener("click", resetPlan);
 document.querySelector("#planGoList").addEventListener("click", function () {
   document.querySelector("#planList").scrollIntoView({ behavior: "smooth", block: "start" });
   focusCurrentFilter({ preventScroll: true });
+});
+
+// =====================================================================
+// 13주차: 새로고침 뒤 이어 쓰기 (작성 중인 계획 임시 보관 · 복구 · 삭제)
+//   저장: 입력하거나 선택을 바꿀 때, 1~3단계를 옮길 때
+//   복구: 같은 탭에서 새로고침하면 값 → 조건부 칸 → 글자 수 → 단계 → 요약 순서로 되돌림
+//   삭제: '처음부터 입력하기' · '새 계획 다시 작성' · 최종 저장 성공
+// =====================================================================
+
+// ---------- 21-1. 지금 작성 중인 값 + 단계를 하나로 모으기 ----------
+function getDraftValues() {
+  return {
+    subject: subjectName.value,
+    goal: selectedGoal(),
+    examDate: examDate.value,
+    studyTime: studyTime.value,
+    reminder: wantReminder.checked,
+    reminderTime: reminderTime.value,
+    step: currentStep
+  };
+}
+
+// 아무것도 쓰거나 고르지 않은 처음 양식이면 보관하지 않음
+function hasDraftInput(draft) {
+  return Boolean(draft.subject.trim() || draft.goal || draft.examDate ||
+    draft.studyTime !== "60" || draft.reminder);
+}
+
+// ---------- 21-2. 임시 보관 ----------
+function saveDraft() {
+  const draft = getDraftValues();
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    return;
+  }
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    const savedMessage = "작성 중인 내용을 임시 보관했어요. 새로고침해도 이어서 쓸 수 있어요.";
+    if (draftStatus.textContent !== savedMessage) {
+      draftStatus.textContent = savedMessage;
+    }
+    draftDiscard.hidden = false;
+  } catch (error) {
+    draftStatus.textContent = "작성 중인 내용을 임시 보관하지 못했어요. 새로고침하면 작성 내용이 사라질 수 있어요.";
+  }
+}
+
+planForm.addEventListener("input", saveDraft);
+planForm.addEventListener("change", saveDraft);
+
+// ---------- 21-3. 보관값 안전하게 읽기 (없거나 깨졌으면 null → 빈 양식) ----------
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (!draft || typeof draft.subject !== "string") {
+      return null;
+    }
+    return draft;
+  } catch (error) {
+    return null;
+  }
+}
+
+// ---------- 21-4. 값과 화면 상태를 함께 복구 ----------
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft) {
+    return;
+  }
+
+  // 1단계: 과목 (최대 20자) + 글자 수 · 조건 안내
+  subjectName.value = draft.subject.slice(0, subjectMax);
+  updateSubjectState();
+
+  // 2단계: 목표 라디오 → 시험 날짜 칸 열기
+  const goal = ["exam", "assignment", "review"].includes(draft.goal) ? draft.goal : "";
+  goalRadios.forEach(function (radio) {
+    radio.checked = radio.value === goal;
+  });
+  examDate.value = typeof draft.examDate === "string" ? draft.examDate : "";
+  toggleArea(examArea, examDate, goalExam, goal === "exam");
+
+  // 하루 공부 시간 (목록에 있는 값만, 아니면 기본 1시간)
+  studyTime.value = ["30", "60", "120"].includes(draft.studyTime) ? draft.studyTime : "60";
+
+  // 알림 체크 → 알림 시간 칸 열기
+  wantReminder.checked = draft.reminder === true;
+  const times = Array.from(reminderTime.options).map(function (option) { return option.value; });
+  reminderTime.value = times.includes(draft.reminderTime) ? draft.reminderTime : "";
+  toggleArea(reminderArea, reminderTime, wantReminder, wantReminder.checked);
+
+  // 단계: 1~3만 허용. 과목이 2자 미만이면 1단계, 목표가 없으면 3단계 대신 2단계
+  let step = Number.isInteger(draft.step) && draft.step >= 1 && draft.step <= 3 ? draft.step : 1;
+  if (subjectName.value.trim().length < subjectMin) {
+    step = 1;
+  } else if (step === 3 && goal === "") {
+    step = 2;
+  }
+  if (step === 3) {
+    showSummary();
+  }
+
+  planFlow.hidden = false;
+  planStart.setAttribute("aria-expanded", "true");
+  showStep(step, false);
+  draftStatus.textContent = "작성 중이던 계획을 불러왔어요. " + step + "단계부터 이어서 작성하세요.";
+  draftDiscard.hidden = false;
+}
+
+// ---------- 21-5. 임시 보관 내용 지우기 / 처음부터 입력하기 ----------
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+  } catch (error) {
+    /* 저장소에 접근할 수 없는 경우 — 지울 것도 없음 */
+  }
+  draftDiscard.hidden = true;
+  draftStatus.textContent = "";
+}
+
+draftDiscard.addEventListener("click", function () {
+  if (isSaving) {
+    return;
+  }
+  resetPlan();                               // 임시값 삭제 + 양식 초기화 + 1단계 표시
+  draftStatus.textContent = "처음부터 입력할 수 있어요.";
 });
 
 // =====================================================================
@@ -1011,7 +1150,11 @@ listSample.addEventListener("click", function () {
 // 결과 없음 → 다른 선택 2: 계획 만들기 흐름을 1단계부터 다시 열기
 // 12주차: 같은 동작을 왼쪽 메뉴의 '＋ 새 공부 계획 만들기' 링크도 쓰므로 함수 하나로 묶음
 function openPlanFlow() {
-  resetPlan();
+  // 13주차: 작성 중이던 내용이 있으면 지우지 않고 그 화면을 그대로 열어 줌
+  // (지우고 싶으면 안내 옆 '처음부터 입력하기'를 누름)
+  if (!(currentStep <= 3 && hasDraftInput(getDraftValues()))) {
+    resetPlan();
+  }
   planFlow.hidden = false;
   planStart.setAttribute("aria-expanded", "true");
   planFlow.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1261,6 +1404,7 @@ window.addEventListener("resize", updateHeaderHeight);
 // 주소의 #으로 먼저 표시하고, 브라우저가 스크롤 위치를 되돌린 뒤 실제 화면 기준으로 다시 맞춤
 updateHeaderHeight();
 setCurrentNav(window.location.hash);
+restoreDraft();                     // 13주차: 같은 탭에서 새로고침했다면 작성 중이던 계획을 불러옴 (한 번만 호출)
 window.addEventListener("load", function () {
   updateHeaderHeight();
   updateCurrentNav();
