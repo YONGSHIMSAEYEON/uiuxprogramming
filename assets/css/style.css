@@ -55,6 +55,8 @@ body {
   font-family: "맑은 고딕", "Malgun Gothic", sans-serif;
   font-size: 16px;
   line-height: 1.7;         /* 줄 간격을 넓혀 본문을 읽기 편하게 */
+  word-break: keep-all;     /* 14주차: 한글 단어가 '합니/다'처럼 중간에서 끊기지 않게 띄어쓰기 단위로 줄바꿈 */
+  overflow-wrap: anywhere;  /* 14주차: 띄어쓰기 없는 긴 글자(이메일·긴 과목명)는 필요할 때만 잘라 화면 밖으로 안 나가게 */
 }
 
 /* ---------- 3. 머리말(header) ----------
@@ -86,6 +88,9 @@ body {
 }
 
 .logo a {
+  display: inline-flex;     /* 14주차: 로고 링크 누르는 영역을 44px 높이로 */
+  align-items: center;
+  min-height: 44px;
   color: #ffffff;
   text-decoration: none;
 }
@@ -282,7 +287,7 @@ section p {
   background-color: #ffffff;
   color: var(--text-soft);
   font-size: 15px;
-  word-break: break-all;            /* 긴 이메일 주소도 줄바꿈되어 화면 밖으로 나가지 않게 */
+  word-break: keep-all;  /* 14주차: break-all → keep-all (긴 글자는 body의 overflow-wrap이 처리) */            /* 긴 이메일 주소도 줄바꿈되어 화면 밖으로 나가지 않게 */
 }
 
 #subscribeMessage.is-error {        /* 입력 오류: 빨강 */
@@ -322,6 +327,7 @@ section p {
 
 .tab-button {
   flex: 1;
+  min-height: 44px;         /* 14주차: 손가락으로 누르기 쉬운 최소 높이(44px) */
   padding: 12px 10px;
   border: 1px solid var(--line);
   border-bottom: none;
@@ -577,7 +583,7 @@ section p {
 #planSummary dd {
   margin: 0;
   font-weight: bold;
-  word-break: break-all;
+  word-break: keep-all;  /* 14주차: break-all → keep-all (긴 글자는 body의 overflow-wrap이 처리) */
 }
 
 .plan-actions {
@@ -600,7 +606,7 @@ section p {
 }
 
 #deleteConfirm p {
-  word-break: break-all;
+  word-break: keep-all;  /* 14주차: break-all → keep-all (긴 글자는 body의 overflow-wrap이 처리) */
 }
 
 /* ---------- 9-4. 8주차: 내 공부 계획 목록 ----------
@@ -671,7 +677,7 @@ section p {
   border-radius: 999px;
   background-color: #e3ebfd;
   color: var(--main-dark);
-  font-size: 13px;
+  font-size: 14px;          /* 14주차: 13px → 14px (작은 숫자도 읽히게) */
   font-weight: bold;
   text-align: center;
 }
@@ -750,7 +756,7 @@ section p {
 .required {                         /* 필수 표시 */
   margin-left: 4px;
   color: #c62828;
-  font-size: 13px;
+  font-size: 14px;                  /* 14주차: 13px → 14px */
 }
 
 .plan-step fieldset {
@@ -1460,7 +1466,7 @@ main:focus {
   gap: 8px;
   margin: 0 0 6px;
   font-size: 18px;
-  word-break: break-all;
+  word-break: keep-all;  /* 14주차: break-all → keep-all (긴 글자는 body의 overflow-wrap이 처리) */
 }
 
 .is-done .plan-title-text {             /* 완료한 계획의 과목명: 취소선 (색 말고 모양으로도 구분) */
@@ -1481,7 +1487,7 @@ main:focus {
   background-color: var(--page);
   color: var(--ink);
   font-size: 14px;
-  word-break: break-all;
+  word-break: keep-all;  /* 14주차: break-all → keep-all (긴 글자는 body의 overflow-wrap이 처리) */
 }
 
 .plan-card-detail.is-past {             /* 시험일이 지난 계획: 빨간 글자 + ⚠ */
