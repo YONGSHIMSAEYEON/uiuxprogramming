@@ -1517,3 +1517,37 @@ main:focus {
     min-height: 0;
   }
 }
+
+/* ---------- 기말 완성: 계획 카드까지 넣고 다시 점검한 뒤 고친 것 ----------
+   14주차 점검은 '내 공부 계획'이 비어 있는 화면에서 해서, 계획을 저장해야 나타나는
+   카드 버튼·카드 글자를 놓쳤다. 계획 3개를 넣고 320·390·1280px에서 다시 재 보니
+   아래 요소가 손가락으로 누르기 좋은 높이(44px)·읽기 쉬운 크기(14px)보다 작았다. */
+
+/* (1) 누르는 영역 44px: 카드 버튼(자세히 보기·완료로 표시·삭제) 40px, '메뉴 열기' 40px, 목표 필터 40~42px */
+.button-small,
+.filter-button {
+  min-height: 44px;
+}
+
+@media (max-width: 900px) {
+  .menu-toggle {
+    min-height: 44px;
+  }
+}
+
+/* (2) '오늘의 할 일' 체크: 실제로 눌리는 label이 26px이었음 → 칸 전체가 눌리도록 여백을 label로 옮김 */
+.todo-list li {
+  padding: 0;
+}
+
+.todo-list label {
+  min-height: 44px;
+  padding: 10px 12px;
+}
+
+/* (3) 카드 안 작은 글자 12~13px → 14px: 상태(공부 중), 저장 날짜, 목표 이름표 */
+.plan-state,
+.plan-date,
+.goal-tag {
+  font-size: 14px;
+}
